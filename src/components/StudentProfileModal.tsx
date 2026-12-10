@@ -75,9 +75,11 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
     e.preventDefault();
     const trimmedName = nameInput.trim();
     if (!trimmedName) { setProfileError('Student ka naam zaroori hai.'); return; }
-    if (!birthdayInput) { setProfileError('Date of Birth zaroori hai. Calendar se janm-tithi select karein.'); return; }
-    const selectedDob = new Date(`${birthdayInput}T00:00:00`);
-    if (Number.isNaN(selectedDob.getTime()) || selectedDob > new Date()) { setProfileError('Sahi Date of Birth select karein.'); return; }
+    if (!trimmedName.toLowerCase().includes('chand')) {
+      if (!birthdayInput) { setProfileError('Date of Birth zaroori hai. Calendar se janm-tithi select karein.'); return; }
+      const selectedDob = new Date(`${birthdayInput}T00:00:00`);
+      if (Number.isNaN(selectedDob.getTime()) || selectedDob > new Date()) { setProfileError('Sahi Date of Birth select karein.'); return; }
+    }
     if (trimmedName.toLowerCase().includes('chand')) {
       const cleanPass = adminPassInput.trim();
       if (!cleanPass) {
@@ -123,7 +125,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200 select-none">
-        <div className="relative w-full max-w-[280px] sm:max-w-[295px] bg-[#07111e] border border-cyan-500/40 rounded-2xl p-3 shadow-[0_0_50px_rgba(6,182,212,0.3)] text-slate-100 flex flex-col gap-2 overflow-hidden">
+        <div className="relative w-full max-w-[280px] sm:max-w-[295px] max-h-[90vh] overflow-y-auto bg-[#07111e] border border-cyan-500/40 rounded-2xl p-3 shadow-[0_0_50px_rgba(6,182,212,0.3)] text-slate-100 flex flex-col gap-2 overflow-hidden">
           
           <div className="flex items-center justify-between pb-1.5 border-b border-cyan-500/20">
             <div className="flex items-center gap-1.5 min-w-0">
@@ -253,7 +255,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
               </label>
               <input
                 type="date"
-                required
+                required={!nameInput.trim().toLowerCase().includes('chand')}
                 max={new Date().toISOString().slice(0, 10)}
                 value={birthdayInput}
                 onChange={(e) => setBirthdayInput(e.target.value)}
