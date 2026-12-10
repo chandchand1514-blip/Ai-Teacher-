@@ -1860,8 +1860,8 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
     if (boardScrollRef.current) {
       boardScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    sessionRef.current?.sendText('[STUDENT_ACTION - BLACKBOARD WIPED]: The student just wiped the blackboard clean! IMMEDIATELY speak out loud in a warm, caring teacher voice: "Aapne blackboard kyon mita diya? Kya aapko achhe se samajh aa gaya tha ya koi doubt hai?" and wait for their reply.');
-    handleSpeakText('Aapne blackboard kyon mita diya? Kya aapko achhe se samajh aa gaya tha ya koi doubt hai?');
+    // A manual blackboard wipe is a silent student action. Do not send a prompt
+    // to Gemini or speak; keep all other lesson and voice behavior unchanged.
   };
 
   const handleSubmitKeyboardDraft = () => {
