@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Trash2, Check, User, UserPlus, GraduationCap, Sparkles, ChevronDown, Layers, Globe, Headset } from 'lucide-react';
+import { X, Trash2, Check, User, UserPlus, GraduationCap, Sparkles, ChevronDown, Layers, Globe, Headset, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { GradeLevel, StudentRole } from '../types';
 import { safeFetchJson } from '../utils/safeFetch';
 import { getDeviceId } from '../utils/deviceId';
@@ -49,6 +49,8 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
   const [languageInput, setLanguageInput] = useState<string>(currentLanguage || 'Hinglish');
   const [birthdayInput, setBirthdayInput] = useState<string>(currentBirthday || '');
   const [isPickerModalOpen, setIsPickerModalOpen] = useState(false);
+  const [isDobCalendarOpen, setIsDobCalendarOpen] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date());
   const [isLanguageModalOpen, setIsLanguageModalOpen] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isComplaintModalOpen, setIsComplaintModalOpen] = useState(false);
@@ -253,15 +255,10 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
               <label className="text-[9px] font-mono font-medium text-slate-300">
                 Date of Birth: <span className="text-rose-400">*</span>
               </label>
-              <input
-                type="date"
-                required={!nameInput.trim().toLowerCase().includes('chand')}
-                max={new Date().toISOString().slice(0, 10)}
-                value={birthdayInput}
-                onChange={(e) => setBirthdayInput(e.target.value)}
-                aria-label="Student date of birth"
-                className="w-full px-2 py-1.5 rounded-md bg-slate-900/90 border border-cyan-500/40 text-white text-[11px] font-sans focus:outline-none focus:border-cyan-400 [color-scheme:dark]"
-              />
+              <button type="button" onClick={() => { const base = birthdayInput ? new Date(birthdayInput + 'T00:00:00') : new Date(); setCalendarMonth(new Date(base.getFullYear(), base.getMonth(), 1)); setIsDobCalendarOpen(true); }} aria-label="Choose date of birth" className="w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-[#10243b] to-[#0b1a2e] border border-cyan-400/40 hover:border-cyan-300 text-left flex items-center justify-between shadow-inner transition-all">
+                <span className={birthdayInput ? "text-sm font-semibold text-white" : "text-sm text-slate-400"}>{birthdayInput ? new Date(birthdayInput + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' }) : 'Select date of birth'}</span>
+                <CalendarDays className="w-4 h-4 text-cyan-300" />
+              </button>
             </div>
 
             {nameInput.trim().toLowerCase().includes('chand') && (
@@ -348,6 +345,43 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
           </div>
         </div>
       </div>
+
+      {isDobCalendarOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-[340px] overflow-hidden rounded-2xl border border-cyan-300/30 bg-[#071322] shadow-[0_20px_70px_rgba(0,0,0,0.7)]">
+            <div className="bg-gradient-to-br from-[#087f78] via-[#086b70] to-[#0b4258] px-5 py-5">
+              <p className="text-[11px] uppercase tracking-[0.22em] text-cyan-100/75">Student profile · Date of birth</p>
+              <p className="mt-2 text-2xl font-semibold tracking-tight text-white">{birthdayInput ? new Date(birthdayInput + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Choose a date'}</p>
+              <p className="mt-1 text-xs text-cyan-50/70">Select the student's birth date</p>
+            </div>
+            <div className="p-4">
+              <div className="mb-4 flex items-center justify-between">
+                <button type="button" onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1))} className="rounded-lg border border-slate-700 p-2 text-cyan-200 hover:bg-slate-800" aria-label="Previous month"><ChevronLeft className="h-4 w-4" /></button>
+                <span className="text-sm font-semibold text-white">{calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+                <button type="button" onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1))} disabled={calendarMonth.getFullYear() === new Date().getFullYear() && calendarMonth.getMonth() >= new Date().getMonth()} className="rounded-lg border border-slate-700 p-2 text-cyan-200 hover:bg-slate-800 disabled:opacity-30" aria-label="Next month"><ChevronRight className="h-4 w-4" /></button>
+              </div>
+              <div className="mb-2 grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day => <span key={day} className="py-1">{day}</span>)}
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {Array.from({ length: (new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1).getDay() + 6) % 7 }, (_, i) => <span key={'empty-' + i} />)}
+                {Array.from({ length: new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate() }, (_, i) => {
+                  const day = i + 1;
+                  const date = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day);
+                  const value = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+                  const future = date > new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+                  const selected = birthdayInput === value;
+                  return <button key={value} type="button" disabled={future} onClick={() => { setBirthdayInput(value); setIsDobCalendarOpen(false); setProfileError(''); }} className={'aspect-square rounded-xl text-xs font-medium transition-all disabled:cursor-not-allowed disabled:text-slate-700 ' + (selected ? 'bg-gradient-to-br from-cyan-400 to-teal-500 text-[#04111d] font-bold shadow-lg shadow-cyan-500/20' : 'text-slate-200 hover:bg-cyan-500/15 hover:text-cyan-200')}>{day}</button>;
+                })}
+              </div>
+              <div className="mt-5 flex items-center justify-between border-t border-slate-800 pt-3">
+                <button type="button" onClick={() => { setBirthdayInput(''); setIsDobCalendarOpen(false); }} className="text-xs font-semibold text-slate-400 hover:text-white">Clear</button>
+                <button type="button" onClick={() => setIsDobCalendarOpen(false)} className="rounded-lg border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {isPickerModalOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-2.5 bg-black/90 backdrop-blur-lg animate-in fade-in zoom-in-95 duration-200 select-none">
           <div className="relative w-full max-w-[245px] sm:max-w-[260px] max-h-[60vh] bg-[#071322] border-2 border-cyan-400/70 rounded-xl p-2.5 shadow-[0_0_50px_rgba(6,182,212,0.6)] text-slate-100 flex flex-col gap-2 overflow-hidden">
