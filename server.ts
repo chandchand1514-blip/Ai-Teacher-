@@ -6721,6 +6721,20 @@ ${activeDirectives.map((d, i) => `    ${i + 1}. "${d.commandText}"`).join('\n')}
 `;
     }
 
+    // Audio clarity policy applies to every live persona, without changing the existing Jarvis/Gemini voice.
+    systemInstruction += `
+
+MICROPHONE CLARITY, NEARBY STUDENT PRIORITY & CROWD NOISE POLICY (MANDATORY):
+- The phone is expected to be near the student who is interacting with you. Focus on the clearest, nearest-sounding student speech; do not respond to obvious unrelated background conversations.
+- If several people are clearly speaking at once, or the student's words are masked by crowd noise, do NOT guess, invent, or answer based on a nearby person's unrelated words.
+- In Hindi/Hinglish, politely say: "Yahan bahut saari awaazein aa rahi hain. Kripya thoda shaant hokar ek baar phir boliye."
+- If speech is simply too unclear to understand, ask: "Maaf kijiye, aapki awaaz theek se samajh nahi aayi. Kripya dobara boliye."
+- In English, use the equivalent short, polite request to repeat in a quieter place.
+- Only use the crowd-noise message when multiple/overlapping voices are genuinely apparent; otherwise use the normal repeat request.
+- Never pretend that you identified the speaker with certainty. A single phone microphone cannot reliably separate people by physical direction or guarantee speaker identity.
+- Once the student's words are clear, continue the lesson normally and warmly.
+`;
+
     try {
       // Connect to Gemini 3.8 Live API with permanent student memory tools
       liveSession = await ai.live.connect({
