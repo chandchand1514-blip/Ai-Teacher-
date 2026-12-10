@@ -3842,6 +3842,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </div>
               <div className="grid grid-cols-1 gap-1.5 text-[11px] text-slate-200">
                 <p><span className="text-slate-400">User name:</span> <strong>{selectedUserForModal.hasRealName ? selectedUserForModal.name : 'Name not provided yet'}</strong></p>
+                <p><span className="text-slate-400">Date of birth:</span> <strong>{selectedUserForModal.birthday || 'DOB not added'}</strong></p>
                 <p><span className="text-slate-400">Class:</span> {selectedUserForModal.grade || 'Not provided'}</p>
                 <p><span className="text-slate-400">Position:</span> {selectedUserForModal.studentRole || selectedUserForModal.role || 'Not provided'}</p>
                 <p><span className="text-slate-400">Islamic position:</span> {selectedUserForModal.islamicTitle || 'Not provided'}</p>
@@ -3995,12 +3996,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {selectedUserForModal.birthday && (
-              <div className="p-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200">
-                Birthday: <strong>{selectedUserForModal.birthday}</strong>
               </div>
             )}
 
