@@ -365,7 +365,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                 <label className="mb-1 block text-[9px] font-semibold uppercase tracking-wider text-cyan-200">Select year</label>
                 <div className="mb-2 grid max-h-28 grid-cols-5 gap-1 overflow-y-auto">{Array.from({ length: new Date().getFullYear() - 1899 }, (_, index) => new Date().getFullYear() - index).map(year => <button key={year} type="button" onClick={() => setCalendarMonth(new Date(year, calendarMonth.getMonth(), 1))} className={"rounded-md border px-1 py-1.5 text-[10px] font-semibold " + (calendarMonth.getFullYear() === year ? "border-cyan-300 bg-cyan-500/20 text-cyan-100" : "border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-400/60")}>{year}</button>)}</div>
                 <label className="mb-1 block text-[9px] font-semibold uppercase tracking-wider text-cyan-200">Select month</label>
-                <div className="grid grid-cols-4 gap-1">{Array.from({ length: 12 }, (_, month) => <button key={month} type="button" onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), month, 1)); setIsMonthYearPickerOpen(false); }} className={"rounded-md border px-1 py-1.5 text-[10px] font-semibold transition-all " + (calendarMonth.getMonth() === month ? "border-cyan-300 bg-cyan-500/20 text-cyan-100" : "border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-400/60 hover:text-white")}>{new Date(2000, month, 1).toLocaleDateString("en-US", { month: "short" })}</button>)}</div>
+                <div className="grid grid-cols-4 gap-1">{Array.from({ length: 12 }, (_, month) => <button key={month} type="button" onClick={() => { setCalendarMonth(new Date(calendarMonth.getFullYear(), month, 1)); }} className={"rounded-md border px-1 py-1.5 text-[10px] font-semibold transition-all " + (calendarMonth.getMonth() === month ? "border-cyan-300 bg-cyan-500/20 text-cyan-100" : "border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-400/60 hover:text-white")}>{new Date(2000, month, 1).toLocaleDateString("en-US", { month: "short" })}</button>)}</div>
               </div>}
               {!isMonthYearPickerOpen && <div className="mb-1 grid grid-cols-7 gap-0.5 text-center text-[9px] font-semibold uppercase tracking-wider text-slate-500">
                 {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day => <span key={day} className="py-1">{day}</span>)}
@@ -378,12 +378,20 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                   const value = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
                   const future = date > new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
                   const selected = birthdayInput === value;
-                  return <button key={value} type="button" disabled={future} onClick={() => { setBirthdayInput(value); setIsDobCalendarOpen(false); setProfileError(''); }} className={'aspect-square rounded-md text-[11px] font-semibold transition-all disabled:cursor-not-allowed disabled:text-slate-700 ' + (selected ? 'bg-gradient-to-br from-cyan-400 to-teal-500 text-[#04111d] font-bold shadow-lg shadow-cyan-500/20' : 'text-slate-200 hover:bg-cyan-500/15 hover:text-cyan-200')}>{day}</button>;
+                  return <button key={value} type="button" disabled={future} onClick={() => { setBirthdayInput(value); setProfileError(''); }} className={'aspect-square rounded-md text-[11px] font-semibold transition-all disabled:cursor-not-allowed disabled:text-slate-700 ' + (selected ? 'bg-gradient-to-br from-cyan-400 to-teal-500 text-[#04111d] font-bold shadow-lg shadow-cyan-500/20' : 'text-slate-200 hover:bg-cyan-500/15 hover:text-cyan-200')}>{day}</button>;
                 })}
               </div>}
               <div className="mt-2 flex items-center justify-between border-t border-slate-800 pt-2">
-                <button type="button" onClick={() => { setBirthdayInput(''); setIsDobCalendarOpen(false); }} className="text-xs font-semibold text-slate-400 hover:text-white">Clear</button>
-                <button type="button" onClick={() => setIsDobCalendarOpen(false)} className="rounded-lg border border-slate-700 px-3 py-1.5 text-[10px] font-semibold text-slate-300 hover:bg-slate-800">Cancel</button>
+                <button type="button" onClick={() => {
+                  if (isMonthYearPickerOpen) {
+                    setIsMonthYearPickerOpen(false);
+                  } else if (birthdayInput) {
+                    setIsDobCalendarOpen(false);
+                  } else {
+                    setProfileError('Pehle date select karein.');
+                  }
+                }} className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-[10px] font-bold text-emerald-200 hover:bg-emerald-500/25 transition-all">Save</button>
+                <button type="button" onClick={() => { setIsMonthYearPickerOpen(false); setIsDobCalendarOpen(false); }} className="rounded-lg border border-slate-700 px-3 py-1.5 text-[10px] font-semibold text-slate-300 hover:bg-slate-800">Cancel</button>
               </div>
             </div>
           </div>
