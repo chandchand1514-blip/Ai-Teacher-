@@ -3006,6 +3006,9 @@ app.get('/api/targeted-ads', (req,res) => {
       const placement=String(a.placement||'bottom').toLowerCase();
       const placementAllowed=placement==='top' ? topEnabled : placement==='bottom' ? bottomEnabled : placement==='both' ? (topEnabled||bottomEnabled) : bottomEnabled;
       return placementAllowed && a.active && (allowed.length===0||allowed.includes(a.id)) && (!Array.isArray(a.targetUsers)||a.targetUsers.length===0||a.targetUsers.some((t:string)=>t.toLowerCase()===name||t.toLowerCase()===device.toLowerCase()));
+    }).map(a=>{
+      const placement=String(a.placement||'bottom').toLowerCase();
+      return placement==='both' && topEnabled!==bottomEnabled ? {...a,placement:topEnabled?'top':'bottom'} : a;
     });
     res.json({success:true,ads});
   } catch(err:any){res.status(500).json({success:false,error:err.message});}
