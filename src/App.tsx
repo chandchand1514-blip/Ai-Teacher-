@@ -86,6 +86,7 @@ interface StudentProfile {
   role?: StudentRole;
   islamicTitle?: string;
   preferredLanguage?: string;
+  birthday?: string;
   hasDownloadedApp?: boolean;
   students?: StudentItem[];
   lastTopic: string;
@@ -1028,6 +1029,7 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
             role: parsed.role || 'Basic User',
             islamicTitle: parsed.islamicTitle,
             preferredLanguage: parsed.preferredLanguage || 'Hinglish',
+            birthday: parsed.birthday || '',
             hasDownloadedApp: Boolean(parsed.hasDownloadedApp),
             students: Array.isArray(parsed.students) ? parsed.students : [],
             lastTopic: parsed.lastTopic || 'ABCD, Math Multiplication Tables, and Science',
