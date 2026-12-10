@@ -1452,7 +1452,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
             {[
               { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
-              { id: 'notifications', label: 'App Alerts', icon: Bell, badge: notifications.length > 0 ? `${notifications.length}` : undefined },
               { id: 'users', label: 'Users', icon: Users, badge: usersList.length > 0 ? `${usersList.length}` : undefined },
               { id: 'ads', label: 'Advertisements', icon: Megaphone, badge: adsList.length > 0 ? `${adsList.length}` : undefined },
               { id: 'aicontrol', label: 'AI Control', icon: Bot, badge: directives.filter(d => d.active).length > 0 ? `${directives.filter(d => d.active).length}` : undefined },
