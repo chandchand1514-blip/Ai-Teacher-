@@ -14,12 +14,16 @@ export function float32ToInt16PCM(float32Array: Float32Array): ArrayBuffer {
 
 export function resampleTo16kHz(inputData: Float32Array, originalSampleRate: number): Float32Array {
   if (!originalSampleRate || originalSampleRate === 16000) return inputData;
+  // Linear interpolation avoids the harsh aliasing caused by nearest-sample downsampling.
+  const outputLength = Math.max(1, Math.round(inputData.length * 16000 / originalSampleRate));
+  const result = new Float32Array(outputLength);
   const ratio = originalSampleRate / 16000;
-  const newLength = Math.round(inputData.length / ratio);
-  const result = new Float32Array(newLength);
-  for (let i = 0; i < newLength; i++) {
-    const originIdx = Math.round(i * ratio);
-    result[i] = inputData[originIdx] || 0;
+  for (let i = 0; i < outputLength; i++) {
+    const position = i * ratio;
+    const left = Math.min(inputData.length - 1, Math.floor(position));
+    const right = Math.min(inputData.length - 1, left + 1);
+    const fraction = position - left;
+    result[i] = inputData[left] * (1 - fraction) + inputData[right] * fraction;
   }
   return result;
 }
@@ -626,6 +630,26 @@ export class LiveAudioSession {
     this.nextPlayTime = this.outputAudioCtx.currentTime;
 
     const source = this.inputAudioCtx.createMediaStreamSource(this.mediaStream);
+
+    // Gentle speech-focused DSP: remove low-frequency handling/traffic rumble and
+    // high-frequency hiss, then tame sudden loud peaks without hard-gating quiet speech.
+    const highPass = this.inputAudioCtx.createBiquadFilter();
+    highPass.type = 'highpass';
+    highPass.frequency.value = 75;
+    highPass.Q.value = 0.707;
+
+    const lowPass = this.inputAudioCtx.createBiquadFilter();
+    lowPass.type = 'lowpass';
+    lowPass.frequency.value = 7800;
+    lowPass.Q.value = 0.707;
+
+    const speechCompressor = this.inputAudioCtx.createDynamicsCompressor();
+    speechCompressor.threshold.value = -24;
+    speechCompressor.knee.value = 18;
+    speechCompressor.ratio.value = 2.5;
+    speechCompressor.attack.value = 0.006;
+    speechCompressor.release.value = 0.18;
+
     this.scriptProcessor = this.inputAudioCtx.createScriptProcessor(2048, 1, 1);
 
     this.scriptProcessor.onaudioprocess = (e) => {
@@ -657,13 +681,17 @@ export class LiveAudioSession {
       this.ws.send(JSON.stringify({ audio: base64Audio }));
     };
 
-    source.connect(this.scriptProcessor);
+    source.connect(highPass);
+    highPass.connect(lowPass);
+    lowPass.connect(speechCompressor);
+    speechCompressor.connect(this.scriptProcessor);
     this.scriptProcessor.connect(this.inputAudioCtx.destination);
 
-    // Prevent Chrome GC from collecting audio nodes
+    // Prevent mobile Chrome GC from collecting the live processing graph.
     try {
       (window as any).__jarvis_script_processor = this.scriptProcessor;
       (window as any).__jarvis_audio_source = source;
+      (window as any).__jarvis_audio_filters = { highPass, lowPass, speechCompressor };
     } catch (_) {}
 
     // Resume AudioContexts automatically on user gesture if browser suspended them during silence
