@@ -1234,7 +1234,8 @@ app.get('/api/admin/users', async (req, res) => {
         userAgent: String(rawProf.userAgent || ''),
         registeredAt: rawProf.registeredAt || null,
         lastActivityTimestamp: Number(rawProf.lastActivityTimestamp || 0),
-        adsEnabled: rawProf.adsEnabled !== false,
+        topAdEnabled: rawProf.topAdEnabled !== false,
+        bottomAdEnabled: rawProf.bottomAdEnabled !== false,
         allowedAdIds: Array.isArray(rawProf.allowedAdIds) ? rawProf.allowedAdIds : [],
         welcomeVideoAdEnabled: rawProf.welcomeVideoAdEnabled !== false,
         grade,
@@ -1316,12 +1317,13 @@ app.put('/api/admin/users/:id/ad-preferences', (req,res) => {
     const userKey=String(req.params.id||'').trim();
     if(!userKey) return res.status(400).json({success:false,error:'User ID missing'});
     const existing=loadServerProfile(userKey);
-    const adsEnabled=req.body?.adsEnabled !== false;
+    const topAdEnabled=req.body?.topAdEnabled !== false;
+    const bottomAdEnabled=req.body?.bottomAdEnabled !== false;
     const allowedAdIds=Array.isArray(req.body?.allowedAdIds) ? [...new Set(req.body.allowedAdIds.map((v:any)=>String(v).slice(0,100)))].slice(0,100) : [];
     const welcomeVideoAdEnabled=req.body?.welcomeVideoAdEnabled !== false;
-    const updated={...existing,adsEnabled,allowedAdIds,welcomeVideoAdEnabled,updatedAt:new Date().toISOString()};
+    const updated={...existing,topAdEnabled,bottomAdEnabled,allowedAdIds,welcomeVideoAdEnabled,updatedAt:new Date().toISOString()};
     saveServerProfile(updated,userKey,{bypassDeletedCheck:true});
-    res.json({success:true,adsEnabled,allowedAdIds,welcomeVideoAdEnabled});
+    res.json({success:true,topAdEnabled,bottomAdEnabled,allowedAdIds,welcomeVideoAdEnabled});
   } catch(err:any) { res.status(500).json({success:false,error:err.message}); }
 });
 
@@ -2997,9 +2999,14 @@ app.get('/api/targeted-ads', (req,res) => {
     const name=String(req.query.studentName||'').trim().toLowerCase();
     const device=String(req.query.deviceId||'').trim();
     const profile=device?loadServerProfile(device):{};
-    if(profile?.adsEnabled===false) return res.json({success:true,ads:[]});
+    const topEnabled=profile?.topAdEnabled !== false;
+    const bottomEnabled=profile?.bottomAdEnabled !== false;
     const allowed=Array.isArray(profile?.allowedAdIds)?profile.allowedAdIds:[];
-    const ads=readAds().filter(a=>a.active && (allowed.length===0||allowed.includes(a.id)) && (!Array.isArray(a.targetUsers)||a.targetUsers.length===0||a.targetUsers.some((t:string)=>t.toLowerCase()===name||t.toLowerCase()===device.toLowerCase())));
+    const ads=readAds().filter(a=>{
+      const placement=String(a.placement||'bottom').toLowerCase();
+      const placementAllowed=placement==='top' ? topEnabled : placement==='bottom' ? bottomEnabled : placement==='both' ? (topEnabled||bottomEnabled) : bottomEnabled;
+      return placementAllowed && a.active && (allowed.length===0||allowed.includes(a.id)) && (!Array.isArray(a.targetUsers)||a.targetUsers.length===0||a.targetUsers.some((t:string)=>t.toLowerCase()===name||t.toLowerCase()===device.toLowerCase()));
+    });
     res.json({success:true,ads});
   } catch(err:any){res.status(500).json({success:false,error:err.message});}
 });
