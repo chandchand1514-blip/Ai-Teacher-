@@ -40,7 +40,8 @@ export interface UserRecord {
   userAgent?: string;
   registeredAt?: string;
   lastActivityTimestamp?: number;
-  adsEnabled?: boolean;
+  topAdEnabled?: boolean;
+  bottomAdEnabled?: boolean;
   allowedAdIds?: string[];
   welcomeVideoAdEnabled?: boolean;
   hasRealName?: boolean;
