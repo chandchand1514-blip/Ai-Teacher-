@@ -2805,13 +2805,9 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
                 <textarea
                   value={keyboardDraft}
                   onChange={(e) => setKeyboardDraft(e.target.value)}
-                  placeholder="Yahan apna bada question ya lamba jawab type karein..."
                   aria-label="Type a question for AI Teacher"
                   className="w-full flex-1 min-h-[110px] resize-none rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
                 />
-                <div className="flex items-center justify-end">
-                  <span className="text-[10px] text-slate-500">Lamba text yahan type karein</span>
-                </div>
               </div>
             ) : (
             <>
