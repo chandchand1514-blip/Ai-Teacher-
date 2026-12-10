@@ -2138,18 +2138,18 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
         <div className="fixed top-2 left-1/2 z-[100] -translate-x-1/2" role="status" aria-live="polite">
           <div className="flex items-center gap-2 rounded-full border border-amber-400/35 bg-[#101c2b]/95 px-3 py-1.5 shadow-lg backdrop-blur-md">
             <WifiOff className="h-3.5 w-3.5 text-amber-300" />
-            <span className="text-[10px] font-semibold text-slate-100">Internet connection nahi hai</span>
+            <span className="text-[10px] font-semibold text-slate-100">No Internet Connection</span>
           </div>
         </div>
       )}
       {showExitConfirm && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="exit-confirm-title">
           <div className="w-full max-w-[260px] rounded-2xl border border-cyan-400/30 bg-[#0b1728] p-4 shadow-2xl">
-            <h3 id="exit-confirm-title" className="text-sm font-bold text-white">AI Teacher band karein?</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-300">Kya aap app se bahar nikalna chahte hain?</p>
+            <h3 id="exit-confirm-title" className="text-sm font-bold text-white">Exit AI Teacher?</h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-300">Are you sure you want to exit the app?</p>
             <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => setShowExitConfirm(false)} className="flex-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-100">App par rahen</button>
-              <button type="button" onClick={() => { setShowExitConfirm(false); window.history.back(); }} className="flex-1 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-100">Band karein</button>
+              <button type="button" onClick={() => setShowExitConfirm(false)} className="flex-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-100">Stay in App</button>
+              <button type="button" onClick={() => { setShowExitConfirm(false); window.history.back(); }} className="flex-1 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-100">Exit App</button>
             </div>
           </div>
         </div>
