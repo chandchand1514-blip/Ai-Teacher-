@@ -25,6 +25,9 @@ import {
   ZoomOut,
   RotateCcw,
   Camera,
+  Keyboard,
+  PenLine,
+  Send,
   Edit3,
   Mail,
   WifiOff,
@@ -249,6 +252,8 @@ export default function App() {
   const [isBadgesModalOpen, setIsBadgesModalOpen] = useState<boolean>(false);
   const [unlockedBadgeCelebration, setUnlockedBadgeCelebration] = useState<{ id: string; title: string; reason?: string } | null>(null);
   const [isCameraModalOpen, setIsCameraModalOpen] = useState<boolean>(false);
+  const [isKeyboardMode, setIsKeyboardMode] = useState<boolean>(false);
+  const [keyboardDraft, setKeyboardDraft] = useState<string>('');
   const [isEditProfileModalOpen, setIsEditProfileModalOpen] = useState<boolean>(false);
   const [adminRedirect, setAdminRedirect] = useState<boolean>(false);
   const [isApkGuideModalOpen, setIsApkGuideModalOpen] = useState<boolean>(false);
@@ -1336,7 +1341,9 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
           return merged;
         });
       },
+      onKeyboardModeChange: (open) => setIsKeyboardMode(open),
       onBoardUpdate: (data) => {
+        setIsKeyboardMode(false);
         // Clear any previous auto-clear timer
         if (autoClearBoardTimeoutRef.current) {
           clearTimeout(autoClearBoardTimeoutRef.current);
@@ -1855,6 +1862,13 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
     }
     sessionRef.current?.sendText('[STUDENT_ACTION - BLACKBOARD WIPED]: The student just wiped the blackboard clean! IMMEDIATELY speak out loud in a warm, caring teacher voice: "Aapne blackboard kyon mita diya? Kya aapko achhe se samajh aa gaya tha ya koi doubt hai?" and wait for their reply.');
     handleSpeakText('Aapne blackboard kyon mita diya? Kya aapko achhe se samajh aa gaya tha ya koi doubt hai?');
+  };
+
+  const handleSubmitKeyboardDraft = () => {
+    const message = keyboardDraft.trim();
+    if (!message) return;
+    sessionRef.current?.sendText(message);
+    setKeyboardDraft('');
   };
 
   const handleOpenCamera = () => {
@@ -2471,6 +2485,15 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
                 >
                   <Camera className="w-3.5 h-3.5 text-emerald-300" />
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setIsKeyboardMode((current) => !current)}
+                  title={isKeyboardMode ? "Blackboard kholen" : "Keyboard se likhen"}
+                  aria-label={isKeyboardMode ? "Open Blackboard" : "Open Keyboard"}
+                  className="p-1 rounded bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 transition-all cursor-pointer border border-emerald-600/40 active:scale-95 shadow-sm"
+                >
+                  {isKeyboardMode ? <PenLine className="w-3.5 h-3.5 text-emerald-300" /> : <Keyboard className="w-3.5 h-3.5 text-emerald-300" />}
+                </button>
               </div>
 
               {/* Blackboard Toolbar: Zoom Controls (Only visible when lots of content is written) + Clear */}
@@ -2764,6 +2787,24 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
               </div>
             )}
 
+            {isKeyboardMode ? (
+              <div className="relative z-20 flex-1 min-h-0 w-full my-0.5 rounded-lg border border-cyan-500/30 bg-slate-950/90 p-2 flex flex-col gap-2">
+                <textarea
+                  value={keyboardDraft}
+                  onChange={(e) => setKeyboardDraft(e.target.value)}
+                  placeholder="Yahan apna bada question ya lamba jawab type karein..."
+                  aria-label="Type a question for AI Teacher"
+                  className="w-full flex-1 min-h-[110px] resize-none rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] text-slate-400">Lamba question ya text yahan likhein</span>
+                  <button type="button" onClick={handleSubmitKeyboardDraft} disabled={!keyboardDraft.trim()} className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 active:scale-95">
+                    <Send className="w-3.5 h-3.5" /> AI Teacher ko bhejein
+                  </button>
+                </div>
+              </div>
+            ) : (
+            <>
             {/* Center Blackboard Content Area: Scalable Chalk Text + Canvas */}
             <div ref={boardScrollRef} className="relative flex-1 w-full my-0.5 overflow-y-auto rounded-lg p-2 scrollbar-thin touch-pan-y select-text z-20">
               {/* White Chalk Finger/Mouse Drawing Canvas (behind text layer) */}
@@ -2792,6 +2833,8 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
                 </div>
               )}
             </div>
+            </>
+            )}
           </div>
         ) : null}
       </footer>
