@@ -12,8 +12,9 @@ interface StudentProfileModalProps {
   currentGrade: string;
   currentRole?: StudentRole;
   currentLanguage?: string;
+  currentBirthday?: string;
   onClose: () => void;
-  onSave: (name: string, grade: string, role?: StudentRole, language?: string, adminPassword?: string, action?: 'keep' | 'delete' | 'add') => void;
+  onSave: (name: string, grade: string, role?: StudentRole, language?: string, adminPassword?: string, action?: 'keep' | 'delete' | 'add', dateOfBirth?: string) => void;
   onDelete: () => void;
 }
 
@@ -35,6 +36,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
   currentGrade,
   currentRole = 'Basic User',
   currentLanguage = 'Hinglish',
+  currentBirthday = '',
   onClose,
   onSave,
   onDelete,
@@ -45,6 +47,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
   );
   const [roleInput, setRoleInput] = useState<StudentRole>(currentRole || 'Basic User');
   const [languageInput, setLanguageInput] = useState<string>(currentLanguage || 'Hinglish');
+  const [birthdayInput, setBirthdayInput] = useState<string>(currentBirthday || '');
   const [isPickerModalOpen, setIsPickerModalOpen] = useState(false);
   const [isLanguageModalOpen, setIsLanguageModalOpen] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
@@ -59,17 +62,22 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
       setGradeInput((SCHOOL_GRADES.includes(currentGrade as GradeLevel) ? currentGrade : 'Class 2') as GradeLevel);
       setRoleInput(currentRole || 'Basic User');
       setLanguageInput(currentLanguage || 'Hinglish');
+      setBirthdayInput(currentBirthday || '');
       setAdminPassInput('');
       setProfileError('');
       setIsAddingAnother(false);
     }
-  }, [isOpen, currentName, currentGrade, currentRole, currentLanguage]);
+  }, [isOpen, currentName, currentGrade, currentRole, currentLanguage, currentBirthday]);
 
   if (!isOpen) return null;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = nameInput.trim();
+    if (!trimmedName) { setProfileError('Student ka naam zaroori hai.'); return; }
+    if (!birthdayInput) { setProfileError('Date of Birth zaroori hai. Calendar se janm-tithi select karein.'); return; }
+    const selectedDob = new Date(`${birthdayInput}T00:00:00`);
+    if (Number.isNaN(selectedDob.getTime()) || selectedDob > new Date()) { setProfileError('Sahi Date of Birth select karein.'); return; }
     if (trimmedName.toLowerCase().includes('chand')) {
       const cleanPass = adminPassInput.trim();
       if (!cleanPass) {
@@ -99,7 +107,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
       }
     }
     setProfileError('');
-    onSave(trimmedName, gradeInput, roleInput, languageInput, adminPassInput, isAddingAnother ? 'add' : undefined);
+    onSave(trimmedName, gradeInput, roleInput, languageInput, adminPassInput, isAddingAnother ? 'add' : undefined, birthdayInput);
     setIsSaved(true);
     setTimeout(() => {
       setIsSaved(false);
@@ -195,6 +203,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                 setNameInput('');
                 setGradeInput('Class 2');
                 setRoleInput('Basic User');
+                setBirthdayInput('');
                 setAdminPassInput('');
                 setProfileError('');
               }}
@@ -214,6 +223,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                   setNameInput(currentName || '');
                   setGradeInput((SCHOOL_GRADES.includes(currentGrade as GradeLevel) ? currentGrade : 'Class 2') as GradeLevel);
                   setRoleInput(currentRole || 'Basic User');
+                  setBirthdayInput(currentBirthday || '');
                   setProfileError('');
                 }}
                 className="text-[9px] text-slate-300 hover:text-white underline"
@@ -234,6 +244,21 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                 onChange={(e) => setNameInput(e.target.value)}
                 placeholder="e.g. Chand, Zaid, Priya"
                 className="w-full px-2 py-1 rounded-md bg-slate-900/90 border border-cyan-500/30 text-white text-[11px] font-sans focus:outline-none focus:border-cyan-400 transition-all placeholder:text-slate-500"
+              />
+            </div>
+
+            <div className="flex flex-col gap-0.5">
+              <label className="text-[9px] font-mono font-medium text-slate-300">
+                Date of Birth: <span className="text-rose-400">*</span>
+              </label>
+              <input
+                type="date"
+                required
+                max={new Date().toISOString().slice(0, 10)}
+                value={birthdayInput}
+                onChange={(e) => setBirthdayInput(e.target.value)}
+                aria-label="Student date of birth"
+                className="w-full px-2 py-1.5 rounded-md bg-slate-900/90 border border-cyan-500/40 text-white text-[11px] font-sans focus:outline-none focus:border-cyan-400 [color-scheme:dark]"
               />
             </div>
 
