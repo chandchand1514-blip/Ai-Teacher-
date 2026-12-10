@@ -57,6 +57,7 @@ interface StudentItem {
   grade: string;
   role?: StudentRole;
   islamicTitle?: string;
+  dateOfBirth?: string;
 }
 
 interface ExamMistake {
@@ -773,14 +774,14 @@ export default function App() {
 
 
 
-  const handleSaveProfile = async (newName: string, newGrade: string, newRole?: StudentRole, newLanguage?: string, adminPassword?: string, action?: 'keep' | 'delete' | 'add') => {
+  const handleSaveProfile = async (newName: string, newGrade: string, newRole?: StudentRole, newLanguage?: string, adminPassword?: string, action?: 'keep' | 'delete' | 'add', dateOfBirth?: string) => {
     const trimmed = newName.trim();
     const roleToUse = newRole || profile.role || 'Basic User';
     const titleToUse = (roleToUse && roleToUse !== 'Basic User') ? roleToUse : '';
     const languageToUse = newLanguage || profile.preferredLanguage || 'Hinglish';
     const oldName = (profile.name || '').trim();
     if (!action && oldName && trimmed && oldName.toLowerCase() !== trimmed.toLowerCase() && !oldName.toLowerCase().includes('chand') && !trimmed.toLowerCase().includes('chand')) {
-      setPendingManualNameChange({ name: trimmed, grade: newGrade, role: roleToUse, language: languageToUse, adminPassword });
+      setPendingManualNameChange({ name: trimmed, grade: newGrade, role: roleToUse, language: languageToUse, adminPassword, dateOfBirth });
       setNameChangeConfirmation({ oldName, newName: trimmed, source: 'manual' });
       return;
     }
@@ -789,8 +790,8 @@ export default function App() {
 
     const existingStudents: StudentItem[] = profile.students?.length ? profile.students : (profile.name ? [{ name: profile.name, grade: profile.grade || 'Class 2', role: profile.role, islamicTitle: profile.islamicTitle }] : []);
     const updatedStudents: StudentItem[] = action === 'add'
-      ? [...existingStudents, ...(trimmed && !existingStudents.some(s => s.name.toLowerCase() === trimmed.toLowerCase()) ? [{ name: trimmed, grade: newGrade, role: roleToUse, islamicTitle: titleToUse }] : [])]
-      : trimmed ? [{ name: trimmed, grade: newGrade, role: roleToUse, islamicTitle: titleToUse }] : [];
+      ? [...existingStudents, ...(trimmed && !existingStudents.some(s => s.name.toLowerCase() === trimmed.toLowerCase()) ? [{ name: trimmed, grade: newGrade, role: roleToUse, islamicTitle: titleToUse, dateOfBirth }] : [])]
+      : trimmed ? [{ name: trimmed, grade: newGrade, role: roleToUse, islamicTitle: titleToUse, dateOfBirth }] : [];
     const displayName = updatedStudents.map(s => s.name).join(' & ');
 
     try {
@@ -805,6 +806,7 @@ export default function App() {
           islamicTitle: titleToUse,
           preferredLanguage: languageToUse,
           students: updatedStudents,
+          dateOfBirth,
           adminPassword: adminPassword || '',
           replacePreviousName: action === 'delete' ? oldName : '',
         }),
@@ -824,6 +826,7 @@ export default function App() {
           islamicTitle: titleToUse,
           preferredLanguage: languageToUse,
           students: updatedStudents,
+          birthday: dateOfBirth,
         };
         try {
           localStorage.setItem('jarvis_student_profile', JSON.stringify(updated));
@@ -833,7 +836,7 @@ export default function App() {
 
       if (sessionRef.current) {
         sessionRef.current.updateProfile(displayName, newGrade, roleToUse, languageToUse, adminPassword);
-        sessionRef.current.sendText(`[SYSTEM_NOTIFICATION - MANUAL PROFILE UPDATE]: The user manually saved the student profile. Previous profile name: ${oldName || 'not set'}. Current profile students (authoritative): ${updatedStudents.length ? updatedStudents.map((s, i) => `${i + 1}. ${s.name} (Class/Grade: ${s.grade || 'not specified'}, Position: ${s.role || 'Standard'})`).join('; ') : 'No student name set'}. Current profile grade: ${newGrade}. Position: ${roleToUse}. Preferred language: ${languageToUse}. Immediately acknowledge the update warmly using your EXISTING AI Teacher voice, address the newly saved student(s) by their correct name(s), and from now on use this profile for greetings, teaching, grade-appropriate explanations, and personalization. If multiple students are listed, treat them as separate students and do not treat the combined display name as one person. Do not use any other voice or assistant.`);
+        sessionRef.current.sendText(`[SYSTEM_NOTIFICATION - MANUAL PROFILE UPDATE]: The user manually saved the student profile. Previous profile name: ${oldName || 'not set'}. Current profile students (authoritative): ${updatedStudents.length ? updatedStudents.map((s, i) => `${i + 1}. ${s.name} (Class/Grade: ${s.grade || 'not specified'}, Position: ${s.role || 'Standard'})`).join('; ') : 'No student name set'}. Current profile grade: ${newGrade}. Date of Birth: ${dateOfBirth || 'not provided'}. Position: ${roleToUse}. Preferred language: ${languageToUse}. Immediately acknowledge the update warmly using your EXISTING AI Teacher voice, address the newly saved student(s) by their correct name(s), and from now on use this profile for greetings, teaching, grade-appropriate explanations, and personalization. If multiple students are listed, treat them as separate students and do not treat the combined display name as one person. Do not use any other voice or assistant.`);
       }
     } catch (err) {
       console.error('Failed to save profile:', err);
@@ -3069,6 +3072,7 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
         currentGrade={profile.grade || activeStudents[0]?.grade || 'Class 2'}
         currentRole={profile.role || activeStudents[0]?.role || 'Basic User'}
         currentLanguage={profile.preferredLanguage || 'Hinglish'}
+        currentBirthday={profile.students?.[0]?.dateOfBirth || (profile as any).birthday || ''}
         onClose={() => setIsEditProfileModalOpen(false)}
         onSave={handleSaveProfile}
         onDelete={handleDeleteProfile}
@@ -3080,9 +3084,9 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
             <h3 className="text-base font-bold text-emerald-300 mb-2">Naam badalne ki pushti</h3>
             <p className="text-sm text-slate-200 mb-4">Purana naam: <b>{nameChangeConfirmation.oldName}</b><br/>Naya naam: <b>{nameChangeConfirmation.newName}</b><br/>Aap kya karna chahte hain?</p>
             <div className="grid grid-cols-3 gap-2">
-              <button onClick={() => { if (nameChangeConfirmation.source === 'manual') handleSaveProfile(pendingManualNameChange.name, pendingManualNameChange.grade, pendingManualNameChange.role, pendingManualNameChange.language, pendingManualNameChange.adminPassword, 'keep'); else sessionRef.current?.resolveNameChange('keep'); setPendingManualNameChange(null); setNameChangeConfirmation(null); }} className="rounded-lg bg-slate-700 px-3 py-2 text-sm font-bold">Keep</button>
-              <button onClick={() => { if (nameChangeConfirmation.source === 'manual') handleSaveProfile(pendingManualNameChange.name, pendingManualNameChange.grade, pendingManualNameChange.role, pendingManualNameChange.language, pendingManualNameChange.adminPassword, 'delete'); else sessionRef.current?.resolveNameChange('delete'); setPendingManualNameChange(null); setNameChangeConfirmation(null); }} className="rounded-lg bg-rose-700 px-3 py-2 text-sm font-bold">Delete</button>
-              <button onClick={() => { if (nameChangeConfirmation.source === 'manual') handleSaveProfile(pendingManualNameChange.name, pendingManualNameChange.grade, pendingManualNameChange.role, pendingManualNameChange.language, pendingManualNameChange.adminPassword, 'add'); else sessionRef.current?.resolveNameChange('add'); setPendingManualNameChange(null); setNameChangeConfirmation(null); }} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-bold">Add</button>
+              <button onClick={() => { if (nameChangeConfirmation.source === 'manual') handleSaveProfile(pendingManualNameChange.name, pendingManualNameChange.grade, pendingManualNameChange.role, pendingManualNameChange.language, pendingManualNameChange.adminPassword, 'keep', pendingManualNameChange.dateOfBirth); else sessionRef.current?.resolveNameChange('keep'); setPendingManualNameChange(null); setNameChangeConfirmation(null); }} className="rounded-lg bg-slate-700 px-3 py-2 text-sm font-bold">Keep</button>
+              <button onClick={() => { if (nameChangeConfirmation.source === 'manual') handleSaveProfile(pendingManualNameChange.name, pendingManualNameChange.grade, pendingManualNameChange.role, pendingManualNameChange.language, pendingManualNameChange.adminPassword, 'delete', pendingManualNameChange.dateOfBirth); else sessionRef.current?.resolveNameChange('delete'); setPendingManualNameChange(null); setNameChangeConfirmation(null); }} className="rounded-lg bg-rose-700 px-3 py-2 text-sm font-bold">Delete</button>
+              <button onClick={() => { if (nameChangeConfirmation.source === 'manual') handleSaveProfile(pendingManualNameChange.name, pendingManualNameChange.grade, pendingManualNameChange.role, pendingManualNameChange.language, pendingManualNameChange.adminPassword, 'add', pendingManualNameChange.dateOfBirth); else sessionRef.current?.resolveNameChange('add'); setPendingManualNameChange(null); setNameChangeConfirmation(null); }} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-bold">Add</button>
             </div>
           </div>
         </div>
