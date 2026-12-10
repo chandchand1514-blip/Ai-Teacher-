@@ -1005,7 +1005,7 @@ app.post('/api/device/register', (req, res) => {
   }
 });
 
-app.post('/api/profile', (req, res) => {
+app.post('/api/profile', async (req, res) => {
   const { name, grade, role, islamicTitle, preferredLanguage, hasDownloadedApp, deviceId, deviceType, deleteName, action, ...rest } = req.body;
   const replacePreviousName = String(req.body.replacePreviousName || '').trim();
 
@@ -1055,11 +1055,32 @@ app.post('/api/profile', (req, res) => {
   const finalRole = isChandAttempt ? 'Admin' : updatedRole;
   const finalGrade = isChandAttempt ? 'Admin' : (grade || existing.grade || 'Class 1');
 
+  const requestedBirthday = String(req.body.dateOfBirth || req.body.birthday || existing.birthday || '').trim();
   const updatedStudents = isDeleteName
     ? []
     : (Array.isArray(req.body.students) && !isChandAttempt
-        ? req.body.students
-        : (updatedName ? [{ name: updatedName, grade: finalGrade, role: finalRole }] : existing.students || []));
+        ? req.body.students.map((student: any) => {
+            const prior = (existing.students || []).find((item: any) => String(item?.name || '').trim().toLowerCase() === String(student?.name || '').trim().toLowerCase());
+            const studentDob = String(student?.dateOfBirth || (prior as any)?.dateOfBirth || (String(student?.name || '').trim().toLowerCase() === updatedName.toLowerCase() ? requestedBirthday : '')).trim();
+            return { ...student, dateOfBirth: studentDob };
+          })
+        : (updatedName ? [{ name: updatedName, grade: finalGrade, role: finalRole, dateOfBirth: requestedBirthday }] : existing.students || []));
+
+  // Every saved student must have their own valid date of birth.
+  if (!isDeleteName && !isChandAttempt) {
+    if (!requestedBirthday) {
+      return res.status(400).json({ success: false, error: 'Date of Birth zaroori hai. Calendar se janm-tithi select karein.' });
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const validDate = (value: string) => /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(new Date(value + 'T00:00:00').getTime()) && value <= today;
+    if (!validDate(requestedBirthday)) {
+      return res.status(400).json({ success: false, error: 'Sahi Date of Birth select karein.' });
+    }
+    const missingDob = updatedStudents.find((student: any) => !validDate(String(student?.dateOfBirth || '')));
+    if (missingDob) {
+      return res.status(400).json({ success: false, error: 'Har student ki Date of Birth alag se zaroori hai. Profile save nahi hua.' });
+    }
+  }
 
   const updated: ServerProfile = {
     ...existing,
@@ -1071,6 +1092,7 @@ app.post('/api/profile', (req, res) => {
     preferredLanguage: updatedLanguage,
     hasDownloadedApp: updatedHasDownloaded,
     students: updatedStudents,
+    birthday: requestedBirthday || existing.birthday,
     deviceType: detectedType,
     updatedAt: new Date().toISOString(),
     lastActivityTimestamp: Date.now(),
@@ -1079,6 +1101,17 @@ app.post('/api/profile', (req, res) => {
   // Do not delete old profile records when a user changes their name or clears a local profile.
   // Saved records remain available to the admin; only the authenticated admin delete action can remove them.
   saveServerProfile(updated, key);
+  if (!isDeleteName && !isChandAttempt) {
+    try {
+      for (const student of updatedStudents) {
+        await saveStudentBirthday(getUserKeyFromName(student.name), String(student.dateOfBirth));
+      }
+      await saveStudentBirthday(key, requestedBirthday);
+    } catch (birthdayError: any) {
+      console.error('[Student DOB Save]', birthdayError);
+      return res.status(500).json({ success: false, error: 'Date of Birth permanent storage mein save nahi ho payi. Dobara try karein.' });
+    }
+  }
   res.json({ success: true, profile: updated });
 });
 
