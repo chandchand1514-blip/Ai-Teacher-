@@ -64,6 +64,7 @@ export class LiveAudioSession {
   private onProfileUpdated?: (profile: { name: string; grade: string; role?: string; islamicTitle?: string; lastTopic?: string; badges?: string[] }) => void;
   private onNameChangePending?: (data: any) => void;
   private onBoardUpdate?: (data: { content: string; caption?: string; clearFirst?: boolean; autoClearDelay?: number; practicePrompt?: string }) => void;
+  private onKeyboardModeChange?: (open: boolean) => void;
   private onExamReport?: (exam: any) => void;
   private onDrawingStudio?: (data: { open: boolean; topic?: string; instructions?: string; mode?: 'colorFill' | 'freehand' }) => void;
   private onDemonstrateDrawing?: (data: { topic: string; color?: string; message?: string }) => void;
@@ -149,6 +150,7 @@ export class LiveAudioSession {
     onProfileUpdated?: (profile: { name: string; grade: string; role?: string; islamicTitle?: string; lastTopic?: string; badges?: string[] }) => void;
     onNameChangePending?: (data: any) => void;
     onBoardUpdate?: (data: { content: string; caption?: string; clearFirst?: boolean; autoClearDelay?: number; practicePrompt?: string }) => void;
+    onKeyboardModeChange?: (open: boolean) => void;
     onExamReport?: (exam: any) => void;
     onDrawingStudio?: (data: { open: boolean; topic?: string; instructions?: string; mode?: 'colorFill' | 'freehand' }) => void;
     onDemonstrateDrawing?: (data: { topic: string; color?: string; message?: string }) => void;
@@ -227,6 +229,7 @@ export class LiveAudioSession {
     this.onProfileUpdated = callbacks?.onProfileUpdated;
     this.onNameChangePending = callbacks?.onNameChangePending;
     this.onBoardUpdate = callbacks?.onBoardUpdate;
+    this.onKeyboardModeChange = callbacks?.onKeyboardModeChange;
     this.onExamReport = callbacks?.onExamReport;
     this.onDrawingStudio = callbacks?.onDrawingStudio;
     this.onDemonstrateDrawing = callbacks?.onDemonstrateDrawing;
@@ -410,7 +413,10 @@ export class LiveAudioSession {
           this.onNameChangePending?.(msg);
         } else if (msg.type === 'profile_updated' && msg.profile) {
           this.onProfileUpdated?.(msg.profile);
+        } else if (msg.type === 'keyboard_open') {
+          this.onKeyboardModeChange?.(true);
         } else if (msg.type === 'board_write') {
+          this.onKeyboardModeChange?.(false);
           this.onBoardUpdate?.({
             content: msg.content || '',
             caption: msg.caption || '',
