@@ -918,7 +918,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [userSearchQuery, setUserSearchQuery] = useState<string>('');
   const [userGradeFilter, setUserGradeFilter] = useState<string>('All');
   const [selectedUserForModal, setSelectedUserForModal] = useState<UserRecord | null>(null);
-  const [userAdsEnabled, setUserAdsEnabled] = useState(true);
+  const [userTopAdEnabled, setUserTopAdEnabled] = useState(true);
+  const [userBottomAdEnabled, setUserBottomAdEnabled] = useState(true);
   const [userWelcomeVideoAdEnabled, setUserWelcomeVideoAdEnabled] = useState(true);
   const [userAllowedAdIds, setUserAllowedAdIds] = useState<string[]>([]);
   const [userAdsSaving, setUserAdsSaving] = useState(false);
@@ -945,7 +946,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [adBusy, setAdBusy] = useState(false);
   const [adStatus, setAdStatus] = useState('');
   useEffect(() => {
-    setUserAdsEnabled(selectedUserForModal?.adsEnabled !== false);
+    setUserTopAdEnabled(selectedUserForModal?.topAdEnabled !== false);
+    setUserBottomAdEnabled(selectedUserForModal?.bottomAdEnabled !== false);
     setUserWelcomeVideoAdEnabled(selectedUserForModal?.welcomeVideoAdEnabled !== false);
     setUserAllowedAdIds(Array.isArray(selectedUserForModal?.allowedAdIds) ? selectedUserForModal.allowedAdIds : []);
   }, [selectedUserForModal]);
@@ -953,11 +955,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     if(!selectedUserForModal) return;
     setUserAdsSaving(true);
     try {
-      const response=await fetch('/api/admin/users/'+encodeURIComponent(selectedUserForModal.id)+'/ad-preferences',{method:'PUT',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({adsEnabled:userAdsEnabled,allowedAdIds:userAllowedAdIds,welcomeVideoAdEnabled:userWelcomeVideoAdEnabled})});
+      const preferences={topAdEnabled:userTopAdEnabled,bottomAdEnabled:userBottomAdEnabled,welcomeVideoAdEnabled:userWelcomeVideoAdEnabled,allowedAdIds:userAllowedAdIds};
+      const response=await fetch('/api/admin/users/'+encodeURIComponent(selectedUserForModal.id)+'/ad-preferences',{method:'PUT',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify(preferences)});
       const data=await response.json();
       if(!response.ok||!data?.success) throw new Error(data?.error||'Save failed');
-      setSelectedUserForModal(prev=>prev?{...prev,adsEnabled:userAdsEnabled,allowedAdIds:userAllowedAdIds,welcomeVideoAdEnabled:userWelcomeVideoAdEnabled}:prev);
-      setUsersList(prev=>prev.map(u=>u.id===selectedUserForModal.id?{...u,adsEnabled:userAdsEnabled,allowedAdIds:userAllowedAdIds,welcomeVideoAdEnabled:userWelcomeVideoAdEnabled}:u));
+      setSelectedUserForModal(prev=>prev?{...prev,...preferences}:prev);
+      setUsersList(prev=>prev.map(u=>u.id===selectedUserForModal.id?{...u,...preferences}:u));
       setAdStatus('User advertisement settings saved.');
     } catch(e:any) { setAdStatus('Ad settings save failed: '+(e?.message||'Network error')); }
     finally { setUserAdsSaving(false); }
@@ -3860,15 +3863,21 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               <summary className="cursor-pointer list-none text-xs font-bold uppercase tracking-wide text-fuchsia-200 flex items-center justify-between">Advertisement Settings <span className="text-[10px] text-slate-400 normal-case">Tap to view</span></summary>
               <div className="mt-2 space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wide text-fuchsia-200">Advertisement Settings for this user</h4>
-              <label className="flex items-center gap-2 text-xs text-white">
-                <input type="checkbox" checked={userAdsEnabled} onChange={e=>setUserAdsEnabled(e.target.checked)} />
-                Show advertisements to this user
-              </label>
-              <label className="flex items-center gap-2 rounded-lg border border-cyan-400/20 bg-slate-950/70 px-2.5 py-2 text-[11px] text-cyan-100">
-                <input type="checkbox" checked={userWelcomeVideoAdEnabled} onChange={e=>setUserWelcomeVideoAdEnabled(e.target.checked)} />
-                Show welcome video advertisement to this user
-              </label>
-              <p className="text-[10px] text-slate-400">Choose specific ads below. If none are selected, all active ads can show when ads are enabled.</p>
+              <div className="space-y-2 rounded-lg border border-cyan-400/20 bg-slate-950/70 p-2.5">
+                <label className="flex items-center justify-between gap-3 text-[11px] text-cyan-100">
+                  <span>Top Advertisement</span>
+                  <input type="checkbox" checked={userTopAdEnabled} onChange={e=>setUserTopAdEnabled(e.target.checked)} />
+                </label>
+                <label className="flex items-center justify-between gap-3 text-[11px] text-cyan-100">
+                  <span>Bottom Advertisement</span>
+                  <input type="checkbox" checked={userBottomAdEnabled} onChange={e=>setUserBottomAdEnabled(e.target.checked)} />
+                </label>
+                <label className="flex items-center justify-between gap-3 text-[11px] text-cyan-100">
+                  <span>Welcome Video Advertisement</span>
+                  <input type="checkbox" checked={userWelcomeVideoAdEnabled} onChange={e=>setUserWelcomeVideoAdEnabled(e.target.checked)} />
+                </label>
+              </div>
+              <p className="text-[10px] text-slate-400">Har placement ko alag ON/OFF karein. Baaki placements chalte rahenge.</p>
               {adsList.length===0 ? <p className="text-[10px] text-slate-400">No advertisements created yet.</p> : adsList.map((ad:any)=>(
                 <label key={ad.id} className="flex items-center gap-2 text-[11px] text-slate-200">
                   <input type="checkbox" checked={userAllowedAdIds.includes(ad.id)} onChange={e=>setUserAllowedAdIds(prev=>e.target.checked?[...prev,ad.id]:prev.filter(id=>id!==ad.id))} />
