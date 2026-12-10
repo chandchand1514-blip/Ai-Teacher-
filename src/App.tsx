@@ -1002,6 +1002,8 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const boardScrollRef = useRef<HTMLDivElement | null>(null);
   const isDrawingRef = useRef<boolean>(false);
+  const boardStrokeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const boardStrokeDistanceRef = useRef<number>(0);
   const autoVisionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const autoClearBoardTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -1772,6 +1774,9 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
+    // A tap without a real stroke is usually accidental; track movement before sending it to vision.
+    boardStrokeStartRef.current = { x, y };
+    boardStrokeDistanceRef.current = 0;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.strokeStyle = '#ffffff'; // PURE WHITE CHALK ONLY
@@ -1803,6 +1808,11 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
     const pressure = e.pressure !== undefined && e.pressure > 0 ? e.pressure : 0.5;
     ctx.lineWidth = Math.max(1.5, pressure * 6);
 
+    const previousPoint = boardStrokeStartRef.current;
+    if (previousPoint) {
+      boardStrokeDistanceRef.current += Math.hypot(x - previousPoint.x, y - previousPoint.y);
+    }
+    boardStrokeStartRef.current = { x, y };
     ctx.lineTo(x, y);
     ctx.stroke();
   };
@@ -1813,7 +1823,15 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
     try {
       (e.target as HTMLElement).releasePointerCapture(e.pointerId);
     } catch (_) {}
-    // Automatically schedule blackboard vision send
+    // Ignore taps and tiny accidental marks; only inspect a deliberate stroke.
+    const deliberateStroke = boardStrokeDistanceRef.current >= 18;
+    boardStrokeStartRef.current = null;
+    boardStrokeDistanceRef.current = 0;
+    if (!deliberateStroke) {
+      setHasDrawn(false);
+      return;
+    }
+    // Automatically schedule blackboard vision send after a deliberate stroke.
     scheduleAutoVision();
   };
 
