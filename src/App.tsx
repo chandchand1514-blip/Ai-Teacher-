@@ -2471,11 +2471,7 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
             {/* Blackboard Top Bar: Minimal Header with Zoom Controls & Eraser */}
             <div className="flex items-center justify-between w-full z-30 px-1 gap-1">
               <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse" />
-                <span className="text-[10px] sm:text-[11px] font-mono font-medium text-emerald-300/90 tracking-wider uppercase truncate">
-                  {uiConfig.blackboardTitle || 'BLACKBOARD'}
-                </span>
-                {/* Camera Logo Button: strictly icon only, no text */}
+                {/* Compact camera, board/keyboard and send controls only; no heading text. */}
                 <button
                   type="button"
                   onClick={handleOpenCamera}
@@ -2498,6 +2494,18 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
 
               {/* Blackboard Toolbar: Zoom Controls (Only visible when lots of content is written) + Clear */}
               <div className="flex items-center gap-1">
+                {isKeyboardMode && (
+                  <button
+                    type="button"
+                    onClick={handleSubmitKeyboardDraft}
+                    disabled={!keyboardDraft.trim()}
+                    title="Send to AI Teacher"
+                    aria-label="Send to AI Teacher"
+                    className="p-1 rounded-md bg-cyan-700/90 hover:bg-cyan-600 text-white border border-cyan-400/40 disabled:opacity-35 active:scale-95"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                  </button>
+                )}
                 {hasLotsOfContent && (
                   <div className="flex items-center gap-1 animate-in fade-in duration-200">
                     <button
@@ -2796,11 +2804,8 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
                   aria-label="Type a question for AI Teacher"
                   className="w-full flex-1 min-h-[110px] resize-none rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
                 />
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] text-slate-400">Lamba question ya text yahan likhein</span>
-                  <button type="button" onClick={handleSubmitKeyboardDraft} disabled={!keyboardDraft.trim()} className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 active:scale-95">
-                    <Send className="w-3.5 h-3.5" /> AI Teacher ko bhejein
-                  </button>
+                <div className="flex items-center justify-end">
+                  <span className="text-[10px] text-slate-500">Lamba text yahan type karein</span>
                 </div>
               </div>
             ) : (
