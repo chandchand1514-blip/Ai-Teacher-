@@ -8539,13 +8539,31 @@ MICROPHONE CLARITY, NEARBY STUDENT PRIORITY & REPEAT-ONCE-THEN-AGAIN POLICY (MAN
                         };
                       }
 
+                      // Match the Live voice path: send the actual navigation event.
+                      isChandAdminSession = true;
+                      upsertActiveLiveSession(clientWs, {
+                        deviceId: activeDeviceId,
+                        studentName: 'Chand',
+                        isChandAdmin: true,
+                        lastActivity: Date.now(),
+                      });
+                      const requestedTab = String(args?.initialTab || 'dashboard').toLowerCase();
+                      const allowedTabs = ['dashboard', 'notifications', 'users', 'ads', 'schedule', 'exam', 'security', 'code', 'complaints', 'aicontrol'];
+                      const initialTab = allowedTabs.includes(requestedTab) ? requestedTab : 'dashboard';
+                      clientWs.send(JSON.stringify({
+                        type: 'open_weekly_schedule_exam',
+                        initialTab,
+                        userName: 'Chand',
+                        verified: true,
+                      }));
+
                       return {
                         id: fc.id,
                         name: fc.name,
                         response: {
                           output: {
                             success: true,
-                            message: 'Admin Panel is now unlocked and open for Chand. No password was required to open it.'
+                            message: `Admin Panel (${initialTab} tab) is now unlocked and open for Chand. No password was required to open it.`
                           }
                         }
                       };
