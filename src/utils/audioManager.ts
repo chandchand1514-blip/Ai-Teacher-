@@ -570,14 +570,21 @@ export class LiveAudioSession {
     }
 
     try {
+      // Prefer browser/device voice isolation when the microphone implementation supports it.
+      // Keep standard speech-processing constraints as the cross-browser fallback.
+      const supportedAudioConstraints = navigator.mediaDevices.getSupportedConstraints();
+      const preferredAudioConstraints: any = {
+        channelCount: 1,
+        sampleRate: 16000,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      };
+      if ((supportedAudioConstraints as any).voiceIsolation) {
+        preferredAudioConstraints.voiceIsolation = true;
+      }
       this.mediaStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          sampleRate: 16000,
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
+        audio: preferredAudioConstraints,
       });
     } catch (err: any) {
       console.warn('[AudioManager] Falling back to standard audio constraints for mobile device:', err?.message || err);
