@@ -4710,6 +4710,12 @@ const writeOnBoardTool: FunctionDeclaration = {
   },
 };
 
+const openKeyboardTool: FunctionDeclaration = {
+  name: 'open_keyboard',
+  description: 'Switch the student input area from the handwriting blackboard to a typing keyboard when you need the student to enter a long answer, a long question, a sentence, or multiple words. Use this when typing is easier than handwriting. For a short one- or two-word answer or a brief spelling/number, keep using the blackboard and write_on_board. Do not open the keyboard unnecessarily.',
+  parameters: { type: Type.OBJECT, properties: {}, required: [] },
+};
+
 const clearBoardTool: FunctionDeclaration = {
   name: 'clear_board',
   description: 'Wipes and clears the blackboard completely clean (empty slate) when the student says "hata do", "hata do likha hua", "likha hua hata do", "board saaf kar do", "mita do", "clear board", "board clear karo", or when switching to a fresh topic.',
@@ -6755,6 +6761,7 @@ MICROPHONE CLARITY, NEARBY STUDENT PRIORITY & REPEAT-ONCE-THEN-AGAIN POLICY (MAN
               forgetStudentMemoryTool,
               markTopicLearnedTool,
               writeOnBoardTool,
+              openKeyboardTool,
               clearBoardTool,
               recordQuestionAskedTool,
               submitExamReportTool,
@@ -7032,6 +7039,8 @@ MICROPHONE CLARITY, NEARBY STUDENT PRIORITY & REPEAT-ONCE-THEN-AGAIN POLICY (MAN
                       message: `Admin Panel Live Overview: ${brief.totalUsers} total users (${brief.liveCount} online, ${brief.offlineCount} offline), ${brief.totalComplaints} total complaints (${brief.unreadComplaints} unread), ${brief.totalNotifications} notifications. Download button is ${brief.uiConfig.downloadButtonVisible ? 'VISIBLE' : 'HIDDEN'} ("${brief.uiConfig.downloadButtonText}"). Report these exact figures clearly to Chand Sir and DO NOT teach him.`
                     });
                   }
+                } else if (fc.name === 'open_keyboard') {
+                  clientWs.send(JSON.stringify({ type: 'keyboard_open' }));
                 } else if (fc.name === 'write_on_board') {
                   const args = fc.args as any;
                   const content = String(args?.content || '');
