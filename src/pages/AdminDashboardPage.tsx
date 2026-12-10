@@ -34,6 +34,7 @@ export interface UserRecord {
   id: string;
   name: string;
   grade: string;
+  birthday?: string;
   deviceId: string;
   deviceType?: string;
   userAgent?: string;
@@ -926,6 +927,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [newStudentName, setNewStudentName] = useState<string>('');
   const [newStudentGrade, setNewStudentGrade] = useState<GradeLevel>('Class 1');
   const [newStudentStars, setNewStudentStars] = useState<number>(10);
+  const [newStudentBirthday, setNewStudentBirthday] = useState<string>('');
   const [isSubmittingNewUser, setIsSubmittingNewUser] = useState<boolean>(false);
   const [adsList, setAdsList] = useState<any[]>([]);
   const [adEvents, setAdEvents] = useState<any[]>([]);
@@ -1055,11 +1057,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           name: newStudentName.trim(),
           grade: newStudentGrade,
           stars: newStudentStars,
+          birthday: newStudentBirthday || undefined,
         })
       });
       if (data?.success) {
         setIsAddUserModalOpen(false);
         setNewStudentName('');
+        setNewStudentBirthday('');
         fetchUsers();
         onSpeakText(`Naya student ${newStudentName} safalta-poorvak add ho gaya hai!`, 'Kore');
       }
@@ -3994,6 +3998,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </div>
             )}
 
+            {selectedUserForModal.birthday && (
+              <div className="p-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200">
+                Birthday: <strong>{selectedUserForModal.birthday}</strong>
+              </div>
+            )}
+
             <div className="p-2 rounded-xl bg-[#09182d] border border-cyan-500/30 flex items-center justify-between gap-2">
               <h4 className="text-xs font-bold text-white">Download Button</h4>
               <button
@@ -4080,6 +4090,16 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   <option key={g} value={g}>{g}</option>
                 ))}
               </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-mono text-slate-300">Birthday (optional)</label>
+              <input
+                type="date"
+                value={newStudentBirthday}
+                onChange={(e) => setNewStudentBirthday(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-400 font-sans"
+              />
             </div>
 
             <div className="space-y-1">
