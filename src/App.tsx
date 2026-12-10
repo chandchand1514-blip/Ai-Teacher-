@@ -1864,8 +1864,8 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
       boardScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     }
     if (hadAiWrittenContent) {
-      sessionRef.current?.sendText('[STUDENT_ACTION - AI BLACKBOARD CONTENT ERASED]: The student erased the content you had written on the blackboard. Gently ask once in the currently selected language whether they understood it or have a doubt, then wait for their reply. Do not assume they erased it by mistake.');
-      handleSpeakText('Aapne mera likha hua mita diya. Kya aapko samajh aa gaya tha ya koi doubt hai?');
+      sessionRef.current?.sendText('[STUDENT_ACTION - AI BLACKBOARD CONTENT ERASED]: The student erased the content you had written on the blackboard. Ask only this question once in the currently selected language: "Kya aapko samajh aa gaya tha ya koi doubt hai?" Do not mention that they erased your writing or refer to the erasing action. Then wait for their reply.');
+      handleSpeakText('Kya aapko samajh aa gaya tha ya koi doubt hai?');
     }
   };
 
