@@ -201,7 +201,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
               className="w-full px-3 py-2 rounded-lg bg-emerald-950/50 hover:bg-emerald-900/70 border border-emerald-500/50 text-emerald-200 text-[10px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
             >
               <UserPlus className="w-3.5 h-3.5" />
-              <span>+ Add Another User</span>
+              <span>Another Add</span>
             </button>
           )}
           {isAddingAnother && (
