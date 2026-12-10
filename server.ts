@@ -453,6 +453,7 @@ export function deleteUserOrDevice(
     const matchedNames = new Set<string>();
 
     if (store.devices && typeof store.devices === 'object') {
+      const normalizedDeviceTarget = clean.startsWith('device_') ? clean.slice(7) : clean;
       if (clean === 'all_test_users' || clean === 'test_users') {
         for (const [k, v] of Object.entries(store.devices) as [string, any][]) {
           if (k.startsWith('test_dev_') || (v && v.name && v.name.toLowerCase().includes('test'))) {
@@ -472,8 +473,8 @@ export function deleteUserOrDevice(
 
           const deviceMatch =
             k.toLowerCase() === clean ||
-            (v && v.deviceId && String(v.deviceId).toLowerCase().trim() === clean) ||
-            (clean.startsWith('device_') && k.toLowerCase() === clean.slice(7));
+            k.toLowerCase() === normalizedDeviceTarget ||
+            (v && v.deviceId && [clean, normalizedDeviceTarget].includes(String(v.deviceId).toLowerCase().trim()));
           const nameMatch =
             Boolean(vNameLower && vNameLower === clean) ||
             Boolean(v && v.name && getUserKeyFromName(v.name).toLowerCase() === clean) ||
@@ -524,7 +525,12 @@ export function deleteUserOrDevice(
             store.deletedDeviceIds.push(dId);
           }
         }
-        // Also record raw target if it looks like a deviceId or student name
+        // Always tombstone an explicitly targeted device ID, including Admin UI IDs
+        // formatted as "device_<deviceId>". This also covers a record already absent
+        // from the local profile map, preventing stale clients from recreating it.
+        if (normalizedDeviceTarget.startsWith('dev_') && !store.deletedDeviceIds.includes(normalizedDeviceTarget)) {
+          store.deletedDeviceIds.push(normalizedDeviceTarget);
+        }
         if (clean.startsWith('dev_') && !store.deletedDeviceIds.includes(clean)) {
           store.deletedDeviceIds.push(clean);
         }
@@ -1158,6 +1164,14 @@ app.get('/api/admin/users', async (req, res) => {
 
     for (const [key, rawProf] of Object.entries(rawDevices) as [string, any][]) {
       if (!rawProf || typeof rawProf !== 'object') continue;
+      const recordNameForDeleteGuard = String(rawProf.name || rawProf.lastQuestionStudent || (rawProf.students && rawProf.students[0]?.name) || '').trim();
+      // Deleted records stay hidden even if an old client attempts to sync stale data again.
+      if (isPermanentlyDeleted(store, key, recordNameForDeleteGuard)) continue;
+
+      // The genuine student directory only contains identified students. Anonymous device-only
+      // registrations are not students and must not appear as "Naya Chhatra" / Admin records.
+      const hasIdentifiedStudent = Boolean(recordNameForDeleteGuard && !/^(name not provided yet|naya chhatra|unknown|anonymous)$/i.test(recordNameForDeleteGuard));
+      if (!hasIdentifiedStudent) continue;
 
       // Never show synthetic demo/test/sample profiles in the genuine user directory.
       const candidateName = String(rawProf.name || rawProf.lastQuestionStudent || (rawProf.students && rawProf.students[0]?.name) || '').trim();
@@ -5149,6 +5163,9 @@ export function buildLiveAdminBriefingData() {
   const usersMap = new Map<string, any>();
   for (const [key, rawProf] of Object.entries(rawDevices) as [string, any][]) {
     if (!rawProf || typeof rawProf !== 'object') continue;
+    const recordNameForDeleteGuard = String(rawProf.name || rawProf.lastQuestionStudent || (rawProf.students && rawProf.students[0]?.name) || '').trim();
+    if (isPermanentlyDeleted(store, key, recordNameForDeleteGuard)) continue;
+    if (!recordNameForDeleteGuard || /^(name not provided yet|naya chhatra|unknown|anonymous)$/i.test(recordNameForDeleteGuard)) continue;
     if (key.startsWith('test_dev_') && !rawProf.name) continue;
     if (key === 'default_device' && !rawProf.name && (!rawProf.visitCount || rawProf.visitCount === 0)) continue;
 
