@@ -644,11 +644,17 @@ export class LiveAudioSession {
     lowPass.Q.value = 0.707;
 
     const speechCompressor = this.inputAudioCtx.createDynamicsCompressor();
-    speechCompressor.threshold.value = -24;
-    speechCompressor.knee.value = 18;
-    speechCompressor.ratio.value = 2.5;
-    speechCompressor.attack.value = 0.006;
-    speechCompressor.release.value = 0.18;
+    speechCompressor.threshold.value = -30;
+    speechCompressor.knee.value = 24;
+    speechCompressor.ratio.value = 3;
+    speechCompressor.attack.value = 0.004;
+    speechCompressor.release.value = 0.22;
+
+    // Add gentle post-compression makeup gain so normal/soft speech reaches
+    // Gemini at a usable level on phones with quiet microphone input.
+    // Keep this moderate to avoid clipping and excessive background amplification.
+    const speechMakeupGain = this.inputAudioCtx.createGain();
+    speechMakeupGain.gain.value = 1.7;
 
     this.scriptProcessor = this.inputAudioCtx.createScriptProcessor(2048, 1, 1);
 
@@ -684,14 +690,15 @@ export class LiveAudioSession {
     source.connect(highPass);
     highPass.connect(lowPass);
     lowPass.connect(speechCompressor);
-    speechCompressor.connect(this.scriptProcessor);
+    speechCompressor.connect(speechMakeupGain);
+    speechMakeupGain.connect(this.scriptProcessor);
     this.scriptProcessor.connect(this.inputAudioCtx.destination);
 
     // Prevent mobile Chrome GC from collecting the live processing graph.
     try {
       (window as any).__jarvis_script_processor = this.scriptProcessor;
       (window as any).__jarvis_audio_source = source;
-      (window as any).__jarvis_audio_filters = { highPass, lowPass, speechCompressor };
+      (window as any).__jarvis_audio_filters = { highPass, lowPass, speechCompressor, speechMakeupGain };
     } catch (_) {}
 
     // Resume AudioContexts automatically on user gesture if browser suspended them during silence
