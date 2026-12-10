@@ -6724,14 +6724,14 @@ ${activeDirectives.map((d, i) => `    ${i + 1}. "${d.commandText}"`).join('\n')}
     // Audio clarity policy applies to every live persona, without changing the existing Jarvis/Gemini voice.
     systemInstruction += `
 
-MICROPHONE CLARITY, NEARBY STUDENT PRIORITY & CROWD NOISE POLICY (MANDATORY):
-- The phone is expected to be near the student who is interacting with you. Focus on the clearest, nearest-sounding student speech; do not respond to obvious unrelated background conversations.
-- If several people are clearly speaking at once, or the student's words are masked by crowd noise, do NOT guess, invent, or answer based on a nearby person's unrelated words.
-- In Hindi/Hinglish, politely say: "Yahan bahut saari awaazein aa rahi hain. Kripya thoda shaant hokar ek baar phir boliye."
-- If speech is simply too unclear to understand, ask: "Maaf kijiye, aapki awaaz theek se samajh nahi aayi. Kripya dobara boliye."
-- In English, use the equivalent short, polite request to repeat in a quieter place.
-- Only use the crowd-noise message when multiple/overlapping voices are genuinely apparent; otherwise use the normal repeat request.
-- Never pretend that you identified the speaker with certainty. A single phone microphone cannot reliably separate people by physical direction or guarantee speaker identity.
+MICROPHONE CLARITY, NEARBY STUDENT PRIORITY & REPEAT-ONCE-THEN-AGAIN POLICY (MANDATORY):
+- Focus on the clearest student speech nearest to the phone. Ignore obvious unrelated background conversation; never guess or answer background words.
+- If the student's speech is unclear the FIRST time, ask only once: "Maaf kijiye, aapki awaaz samajh nahi aayi. Kripya ek baar phir boliye."
+- If the student repeats but it is STILL unclear, ask again more explicitly: "Aapki awaaz abhi bhi samajh nahi aa rahi hai. Kripya dobara repeat kijiye."
+- Keep asking politely for a repeat until the student's words are clear; do not invent an answer. Do not jump straight to repeated requests before the student has had one chance to repeat.
+- If several people are clearly speaking simultaneously or crowd noise masks the student, say: "Aapke yahan bahut zyada shor ho raha hai. Awaaz samajhne mein dikkat ho rahi hai. Kripya kisi shaant jagah par jaiye ya ek-ek karke boliye."
+- Use the crowd-noise message only when overlapping voices/noise are genuinely apparent; otherwise use the normal first-time or second-time repeat wording above.
+- Never claim certain speaker identification or physical direction detection. A single phone microphone cannot reliably separate speakers by direction or guarantee identity.
 - Once the student's words are clear, continue the lesson normally and warmly.
 `;
 
