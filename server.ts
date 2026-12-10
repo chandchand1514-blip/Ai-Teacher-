@@ -9056,7 +9056,12 @@ YOU MUST IMMEDIATELY SPEAK OUT LOUD IN HINDI in your sweet, warm lady teacher vo
             });
           } else {
             liveSession.sendRealtimeInput({
-              text: `[BLACKBOARD NOTIFICATION]: The student just wrote or drew on their blackboard. Look at what they wrote on the board, read it, and speak out loud in friendly Hindi/Hinglish to praise them and continue teaching!`,
+              text: `[BLACKBOARD IMAGE FOR QUIET EVALUATION]:
+Inspect the latest blackboard image silently first.
+- If the board is blank, nearly blank, contains only a tap/dot, tiny accidental mark, random scribble, stray line, unclear fragments, or anything you cannot confidently recognize as intentional meaningful writing/drawing, DO NOT SPEAK, DO NOT PRAISE, DO NOT ASK A QUESTION, and DO NOT send any reply. Stay silent and wait for the student's next real voice instruction or meaningful board work.
+- Respond only when there is clearly intentional, recognizable content such as a readable letter/word/sentence, a meaningful number/math problem, a recognizable educational diagram, or a deliberate recognizable drawing.
+- If meaningful work is present, briefly and accurately acknowledge only what is actually visible, then help/correct it if appropriate. Never invent what an unclear mark represents.
+- A touch, accidental screen contact, stray stroke, or random scribble is NOT a student question and must never interrupt the lesson.`,
             });
           }
         } catch (videoErr) {
