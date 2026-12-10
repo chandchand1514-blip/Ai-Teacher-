@@ -5723,7 +5723,34 @@ wss.on('connection', async (clientWs: WebSocket) => {
     const studentsFormattedText = activeStudents.map(s => {
       const sRole = s.role || effectiveRole;
       return `• ${s.name} (${s.grade || 'Class not confirmed'}) [Scholarly Role: ${sRole}]`;
-    }).join('\n');
+    }).join('\\n');
+
+    // Birthday is stored privately in Supabase so age can be recalculated for every new session.
+    const birthdayRecords = activeStudents.length
+      ? await readStudentBirthdays().catch((error) => {
+          console.error('[Birthday Teaching Context]', error);
+          return {} as Record<string, string>;
+        })
+      : {};
+    const studentAgeClassGuidance = activeStudents.map((student) => {
+      const birthday = birthdayRecords[getUserKeyFromName(student.name)] || '';
+      let ageText = 'Age not provided; do not guess the student’s age.';
+      const birthParts = birthday.split('-').map(Number);
+      const todayParts = String(timeContext.dateStr || '').split('-').map(Number);
+      if (
+        birthParts.length === 3 && birthParts.every(Number.isFinite) &&
+        todayParts.length === 3 && todayParts.every(Number.isFinite) &&
+        birthParts[0] > 1900 && birthParts[1] >= 1 && birthParts[1] <= 12 &&
+        birthParts[2] >= 1 && birthParts[2] <= 31
+      ) {
+        const [birthYear, birthMonth, birthDay] = birthParts;
+        const [todayYear, todayMonth, todayDay] = todayParts;
+        let age = todayYear - birthYear;
+        if (todayMonth < birthMonth || (todayMonth === birthMonth && todayDay < birthDay)) age--;
+        if (age >= 0 && age < 120) ageText = `Age ${age} years (calculated from birthday ${birthday} as of ${timeContext.dateStr})`;
+      }
+      return `• ${student.name}: ${ageText}; registered class/grade: ${student.grade || 'not confirmed'}.`;
+    }).join('\\n');
     
     const chatHistoryItems = serverProfile.chatHistory || [];
     const chatHistorySummary = chatHistoryItems.length > 0
@@ -6229,6 +6256,16 @@ ${strictCoreRules}
 ${languageInstructionBlock}
 CURRENT ENROLLED STUDENTS IN MEMORY:
 ${studentsFormattedText}
+
+AGE + CLASS BASED TEACHING AND QUESTION-ANSWER LEVEL (MANDATORY):
+${studentAgeClassGuidance}
+- Use BOTH the student's calculated age and registered class/grade to choose language, examples, explanation length, and question difficulty.
+- The registered class/grade is the curriculum lock: every lesson question, practice question, and follow-up question must match that exact class syllabus and expected learning outcomes. Never silently move the student to a higher or lower class.
+- Age adjusts presentation, not the registered curriculum. For a younger student, use short sentences, familiar examples, one concept at a time, and gentle encouragement. For an older student, remain respectful and mature; do not speak in a babyish way.
+- Ask one class-appropriate question at a time. Wait for the student's answer, assess it, gently correct mistakes with a clear example, and then ask the next question at the same class level. Increase challenge only within that class after the student demonstrates understanding.
+- If the student struggles, explain the same class-level concept more simply; do not jump to unrelated easier-grade syllabus. If the student answers confidently, ask a fresh, slightly more thoughtful question from the same class syllabus.
+- If age is unavailable, rely on the registered class and observed understanding without guessing age. Do not repeatedly ask for or mention the birthday.
+- For multiple active students, tailor each question to the named student's own age and registered class; never mix one student's class level with another's.
 ${chatHistorySummary}
 ${askedQuestionsSummary}
 ${learnedTopicsSummary}
