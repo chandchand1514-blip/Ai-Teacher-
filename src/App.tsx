@@ -163,6 +163,7 @@ const DEFAULT_INITIAL_BOARD = `📋 Sawaal / Question: 3x + 15 = 45 ko step-by-s
 export default function App() {
   const [status, setStatus] = useState<'idle' | 'connecting' | 'connected' | 'listening' | 'speaking' | 'disconnected' | 'error'>('idle');
   const [isOffline, setIsOffline] = useState<boolean>(() => typeof navigator !== 'undefined' && !navigator.onLine);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
   useEffect(() => {
     const updateNetworkStatus = () => setIsOffline(!navigator.onLine);
     window.addEventListener('online', updateNetworkStatus);
@@ -172,6 +173,16 @@ export default function App() {
       window.removeEventListener('online', updateNetworkStatus);
       window.removeEventListener('offline', updateNetworkStatus);
     };
+  }, []);
+  useEffect(() => {
+    // Keep one history entry so Android/browser Back opens an exit confirmation.
+    const guardBack = () => {
+      setShowExitConfirm(true);
+      window.history.pushState({ aiTeacherBackGuard: true }, '', window.location.href);
+    };
+    window.history.pushState({ aiTeacherBackGuard: true }, '', window.location.href);
+    window.addEventListener('popstate', guardBack);
+    return () => window.removeEventListener('popstate', guardBack);
   }, []);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [audioLevel, setAudioLevel] = useState<number>(0);
@@ -2124,13 +2135,22 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
   return (
     <div className="h-full h-[100dvh] w-full fixed inset-0 bg-[#030611] text-slate-100 flex flex-col items-center justify-between p-3 sm:p-5 select-none overflow-hidden font-sans touch-none">
       {isOffline && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm" role="alert" aria-live="assertive">
-          <div className="w-full max-w-[260px] rounded-2xl border border-cyan-400/40 bg-[#0B1930] p-4 shadow-[0_12px_40px_rgba(0,0,0,0.55)]">
-            <div className="flex items-center gap-2 text-sm font-bold text-white">
-              <WifiOff className="h-5 w-5 text-cyan-300" />
-              <span>No Internet</span>
+        <div className="fixed top-2 left-1/2 z-[100] -translate-x-1/2" role="status" aria-live="polite">
+          <div className="flex items-center gap-2 rounded-full border border-amber-400/35 bg-[#101c2b]/95 px-3 py-1.5 shadow-lg backdrop-blur-md">
+            <WifiOff className="h-3.5 w-3.5 text-amber-300" />
+            <span className="text-[10px] font-semibold text-slate-100">Internet connection nahi hai</span>
+          </div>
+        </div>
+      )}
+      {showExitConfirm && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="exit-confirm-title">
+          <div className="w-full max-w-[260px] rounded-2xl border border-cyan-400/30 bg-[#0b1728] p-4 shadow-2xl">
+            <h3 id="exit-confirm-title" className="text-sm font-bold text-white">AI Teacher band karein?</h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-300">Kya aap app se bahar nikalna chahte hain?</p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => setShowExitConfirm(false)} className="flex-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-100">App par rahen</button>
+              <button type="button" onClick={() => { setShowExitConfirm(false); window.history.back(); }} className="flex-1 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-100">Band karein</button>
             </div>
-            <p className="mt-2 text-xs text-slate-300">Please connect to the internet.</p>
           </div>
         </div>
       )}
