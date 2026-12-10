@@ -1788,11 +1788,11 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
     ctx.moveTo(x, y);
     ctx.strokeStyle = '#ffffff'; // PURE WHITE CHALK ONLY
     const pressure = e.pressure !== undefined && e.pressure > 0 ? e.pressure : 0.5;
-    ctx.lineWidth = Math.max(1.5, pressure * 6);
+    ctx.lineWidth = Math.max(1.1, pressure * 3.2);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
-    ctx.shadowBlur = 3;
+    ctx.shadowBlur = 1.5;
 
     isDrawingRef.current = true;
     setHasDrawn(true);
@@ -1813,7 +1813,7 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
     const y = e.clientY - rect.top;
 
     const pressure = e.pressure !== undefined && e.pressure > 0 ? e.pressure : 0.5;
-    ctx.lineWidth = Math.max(1.5, pressure * 6);
+    ctx.lineWidth = Math.max(1.1, pressure * 3.2);
 
     const previousPoint = boardStrokeStartRef.current;
     if (previousPoint) {
@@ -1843,6 +1843,9 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
   };
 
   const clearBoard = () => {
+    // Only ask when the student erases content written by AI Teacher.
+    // Erasing the student's own handwriting/drawing remains completely silent.
+    const hadAiWrittenContent = Boolean((boardContent || '').trim() || (boardCaption || '').trim());
     if (autoVisionTimeoutRef.current) {
       clearTimeout(autoVisionTimeoutRef.current);
     }
@@ -1860,8 +1863,10 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
     if (boardScrollRef.current) {
       boardScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    // A manual blackboard wipe is a silent student action. Do not send a prompt
-    // to Gemini or speak; keep all other lesson and voice behavior unchanged.
+    if (hadAiWrittenContent) {
+      sessionRef.current?.sendText('[STUDENT_ACTION - AI BLACKBOARD CONTENT ERASED]: The student erased the content you had written on the blackboard. Gently ask once in the currently selected language whether they understood it or have a doubt, then wait for their reply. Do not assume they erased it by mistake.');
+      handleSpeakText('Aapne mera likha hua mita diya. Kya aapko samajh aa gaya tha ya koi doubt hai?');
+    }
   };
 
   const handleSubmitKeyboardDraft = () => {
