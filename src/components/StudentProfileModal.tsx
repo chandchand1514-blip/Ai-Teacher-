@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Trash2, Check, User, GraduationCap, Sparkles, ChevronDown, Layers, Globe, Headset } from 'lucide-react';
+import { X, Trash2, Check, User, UserPlus, GraduationCap, Sparkles, ChevronDown, Layers, Globe, Headset } from 'lucide-react';
 import { GradeLevel, StudentRole } from '../types';
 import { safeFetchJson } from '../utils/safeFetch';
 import { getDeviceId } from '../utils/deviceId';
@@ -13,7 +13,7 @@ interface StudentProfileModalProps {
   currentRole?: StudentRole;
   currentLanguage?: string;
   onClose: () => void;
-  onSave: (name: string, grade: string, role?: StudentRole, language?: string, adminPassword?: string) => void;
+  onSave: (name: string, grade: string, role?: StudentRole, language?: string, adminPassword?: string, action?: 'keep' | 'delete' | 'add') => void;
   onDelete: () => void;
 }
 
@@ -51,6 +51,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
   const [isComplaintModalOpen, setIsComplaintModalOpen] = useState(false);
   const [adminPassInput, setAdminPassInput] = useState('');
   const [profileError, setProfileError] = useState('');
+  const [isAddingAnother, setIsAddingAnother] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -60,6 +61,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
       setLanguageInput(currentLanguage || 'Hinglish');
       setAdminPassInput('');
       setProfileError('');
+      setIsAddingAnother(false);
     }
   }, [isOpen, currentName, currentGrade, currentRole, currentLanguage]);
 
@@ -97,7 +99,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
       }
     }
     setProfileError('');
-    onSave(trimmedName, gradeInput, roleInput, languageInput, adminPassInput);
+    onSave(trimmedName, gradeInput, roleInput, languageInput, adminPassInput, isAddingAnother ? 'add' : undefined);
     setIsSaved(true);
     setTimeout(() => {
       setIsSaved(false);
@@ -184,6 +186,42 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
               </span>
             </div>
           </div>
+
+          {currentName && !isAddingAnother && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsAddingAnother(true);
+                setNameInput('');
+                setGradeInput('Class 2');
+                setRoleInput('Basic User');
+                setAdminPassInput('');
+                setProfileError('');
+              }}
+              className="w-full px-3 py-2 rounded-lg bg-emerald-950/50 hover:bg-emerald-900/70 border border-emerald-500/50 text-emerald-200 text-[10px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>+ Add Another User</span>
+            </button>
+          )}
+          {isAddingAnother && (
+            <div className="flex items-center justify-between px-2 py-1.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30">
+              <span className="text-[10px] font-semibold text-emerald-200">Adding a new student profile</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAddingAnother(false);
+                  setNameInput(currentName || '');
+                  setGradeInput((SCHOOL_GRADES.includes(currentGrade as GradeLevel) ? currentGrade : 'Class 2') as GradeLevel);
+                  setRoleInput(currentRole || 'Basic User');
+                  setProfileError('');
+                }}
+                className="text-[9px] text-slate-300 hover:text-white underline"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
 
           <form onSubmit={handleSave} className="flex flex-col gap-2">
             <div className="flex flex-col gap-0.5">
@@ -358,7 +396,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
         onClose={() => setIsLanguageModalOpen(false)}
         onSelectLanguage={(lang) => {
           setLanguageInput(lang);
-          onSave(nameInput.trim(), gradeInput, roleInput, lang);
+          onSave(nameInput.trim(), gradeInput, roleInput, lang, adminPassInput, isAddingAnother ? 'add' : undefined);
         }}
       />
     </>
