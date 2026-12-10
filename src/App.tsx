@@ -175,15 +175,55 @@ export default function App() {
     };
   }, []);
   useEffect(() => {
-    // Keep one history entry so Android/browser Back opens an exit confirmation.
+    let active = true;
+    let nativeBackListener: { remove: () => Promise<void> } | null = null;
     const guardBack = () => {
       setShowExitConfirm(true);
       window.history.pushState({ aiTeacherBackGuard: true }, '', window.location.href);
     };
-    window.history.pushState({ aiTeacherBackGuard: true }, '', window.location.href);
-    window.addEventListener('popstate', guardBack);
-    return () => window.removeEventListener('popstate', guardBack);
+
+    // Capacitor Android sends the hardware Back key through its native
+    // backButton event. Use that event in APKs; use history only in browsers.
+    const installBackHandler = async () => {
+      const bridge = (window as any).BuilderNative;
+      if (bridge?.app?.isNative?.() && bridge?.app?.onBack) {
+        try {
+          nativeBackListener = await bridge.app.onBack(() => {
+            if (active) setShowExitConfirm(true);
+          });
+          return;
+        } catch (error) {
+          console.warn('Native Back handler registration failed:', error);
+        }
+      }
+      if (!active) return;
+      window.history.pushState({ aiTeacherBackGuard: true }, '', window.location.href);
+      window.addEventListener('popstate', guardBack);
+    };
+
+    installBackHandler();
+    return () => {
+      active = false;
+      window.removeEventListener('popstate', guardBack);
+      nativeBackListener?.remove().catch(() => {});
+    };
   }, []);
+
+  const handleStayInApp = () => setShowExitConfirm(false);
+  const handleExitApp = async () => {
+    setShowExitConfirm(false);
+    const bridge = (window as any).BuilderNative;
+    if (bridge?.app?.isNative?.() && bridge?.app?.exit) {
+      try {
+        await bridge.app.exit();
+        return;
+      } catch (error) {
+        console.warn('Native app exit failed:', error);
+      }
+    }
+    // Browser fallback: leave the guarded page only when explicitly confirmed.
+    window.history.back();
+  };
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [audioLevel, setAudioLevel] = useState<number>(0);
   const [boardContent, setBoardContent] = useState<string>(() => {
@@ -2148,8 +2188,8 @@ LOOK AT THE LIVE CAMERA FRAME IMAGE RIGHT NOW WITH YOUR VISION:
             <h3 id="exit-confirm-title" className="text-sm font-bold text-white">Exit AI Teacher?</h3>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-300">Are you sure you want to exit the app?</p>
             <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => setShowExitConfirm(false)} className="flex-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-100">Stay in App</button>
-              <button type="button" onClick={() => { setShowExitConfirm(false); window.history.back(); }} className="flex-1 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-100">Exit App</button>
+              <button type="button" onClick={handleStayInApp} className="flex-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3 py-2 text-xs font-bold text-cyan-100">Stay in App</button>
+              <button type="button" onClick={handleExitApp} className="flex-1 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-100">Exit App</button>
             </div>
           </div>
         </div>
