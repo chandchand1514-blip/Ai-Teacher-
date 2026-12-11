@@ -5793,8 +5793,18 @@ wss.on('connection', async (clientWs: WebSocket) => {
         })
       : {};
     const studentAgeClassGuidance = activeStudents.map((student) => {
-      const birthday = birthdayRecords[getUserKeyFromName(student.name)] || '';
-      let ageText = 'Age not provided; do not guess the student’s age.';
+      const studentNameKey = getUserKeyFromName(student.name);
+      const birthday = String(
+        (student as any).dateOfBirth ||
+        birthdayRecords[studentNameKey] ||
+        birthdayRecords[getUserKeyFromName(student.name, activeDeviceId)] ||
+        (String(serverProfile.name || '').trim().toLowerCase() === String(student.name || '').trim().toLowerCase() ? serverProfile.birthday : '') ||
+        ''
+      ).trim();
+      if (!birthday) {
+        console.error('[Birthday Teaching Context] DOB missing for active student:', student.name, 'key:', studentNameKey);
+      }
+      let ageText = birthday ? 'Birthday ' + birthday + ' is registered; calculate age from this date.' : 'Age not provided; do not guess the student’s age.';
       const birthParts = birthday.split('-').map(Number);
       const todayParts = String(timeContext.dateStr || '').split('-').map(Number);
       if (
