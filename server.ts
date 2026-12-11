@@ -5794,8 +5794,12 @@ wss.on('connection', async (clientWs: WebSocket) => {
       : {};
     const studentAgeClassGuidance = activeStudents.map((student) => {
       const studentNameKey = getUserKeyFromName(student.name);
+      const savedStudent = (serverProfile.students || []).find((saved: any) =>
+        String(saved?.name || '').trim().toLowerCase() === String(student.name || '').trim().toLowerCase()
+      );
       const birthday = String(
         (student as any).dateOfBirth ||
+        savedStudent?.dateOfBirth ||
         birthdayRecords[studentNameKey] ||
         birthdayRecords[getUserKeyFromName(student.name, activeDeviceId)] ||
         (String(serverProfile.name || '').trim().toLowerCase() === String(student.name || '').trim().toLowerCase() ? serverProfile.birthday : '') ||
