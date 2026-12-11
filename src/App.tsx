@@ -225,10 +225,10 @@ export default function App() {
         console.warn('Native app exit failed:', error);
       }
     }
-    // Browser tabs cannot be programmatically closed unless script-opened.
-    // Allow the guarded Back event through so Chrome returns to the previous page.
-    allowBrowserBackExitRef.current = true;
-    window.history.back();
+    // Chrome does not allow a webpage to close its own tab. Leaving the
+    // app for a blank page gives the browser a reliable web-mode exit instead
+    // of returning to another AI Teacher history entry.
+    window.location.replace('about:blank');
   };
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [audioLevel, setAudioLevel] = useState<number>(0);
