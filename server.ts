@@ -6937,6 +6937,16 @@ MICROPHONE CLARITY, NEARBY STUDENT PRIORITY & REPEAT-ONCE-THEN-AGAIN POLICY (MAN
           responseModalities: [Modality.AUDIO],
           inputAudioTranscription: {},
           outputAudioTranscription: {},
+          // Fast turn-taking: start the reply shortly after the student finishes,
+          // while keeping enough silence tolerance to avoid cutting off natural pauses.
+          realtimeInputConfig: {
+            automaticActivityDetection: {
+              startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
+              endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
+              prefixPaddingMs: 40,
+              silenceDurationMs: 450,
+            },
+          },
           speechConfig: {
             voiceConfig: {
               prebuiltVoiceConfig: { voiceName: 'Kore' },
