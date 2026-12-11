@@ -164,6 +164,7 @@ export default function App() {
   const [status, setStatus] = useState<'idle' | 'connecting' | 'connected' | 'listening' | 'speaking' | 'disconnected' | 'error'>('idle');
   const [isOffline, setIsOffline] = useState<boolean>(() => typeof navigator !== 'undefined' && !navigator.onLine);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const allowBrowserBackExitRef = useRef(false);
   useEffect(() => {
     const updateNetworkStatus = () => setIsOffline(!navigator.onLine);
     window.addEventListener('online', updateNetworkStatus);
@@ -178,6 +179,9 @@ export default function App() {
     let active = true;
     let nativeBackListener: { remove: () => Promise<void> } | null = null;
     const guardBack = () => {
+      // When the user confirms Exit App, allow this one browser Back event
+      // to leave the page instead of reopening the confirmation dialog.
+      if (allowBrowserBackExitRef.current) return;
       setShowExitConfirm(true);
       window.history.pushState({ aiTeacherBackGuard: true }, '', window.location.href);
     };
@@ -221,7 +225,9 @@ export default function App() {
         console.warn('Native app exit failed:', error);
       }
     }
-    // Browser fallback: leave the guarded page only when explicitly confirmed.
+    // Browser tabs cannot be programmatically closed unless script-opened.
+    // Allow the guarded Back event through so Chrome returns to the previous page.
+    allowBrowserBackExitRef.current = true;
     window.history.back();
   };
   const [errorMessage, setErrorMessage] = useState<string>('');
