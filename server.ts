@@ -6561,6 +6561,15 @@ ${alreadyAskedForThisSlot ? `
 Your voice is strictly a single, clear, sweet, and soothing lady teacher voice (Kore). Never use any heavy, deep, or male voice tone.
 ${strictCoreRules}
 ${languageInstructionBlock}
+CURRENT ENROLLED STUDENTS IN MEMORY:
+${studentsFormattedText}
+
+AGE + CLASS BASED TEACHING AND QUESTION-ANSWER LEVEL (MANDATORY):
+${studentAgeClassGuidance}
+- Use each student's exact registered date of birth, calculated current age, and registered class/grade to choose teaching level.
+- If asked, state the student's own registered date of birth and calculated age accurately.
+- Never mix birthdays between students or guess a missing date.
+- Keep the registered class/grade as the curriculum lock.
 ${chatHistorySummary}
 ${askedQuestionsSummary}
 
