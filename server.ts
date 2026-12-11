@@ -7016,7 +7016,49 @@ MICROPHONE CLARITY, NEARBY STUDENT PRIORITY & REPEAT-ONCE-THEN-AGAIN POLICY (MAN
             // Store Gemini Live speech transcriptions as learning conversation text.
             const spokenStudentText = message.serverContent?.inputTranscription?.text;
             if (spokenStudentText && spokenStudentText.trim()) {
-              appendChatHistory(activeDeviceId, 'user', spokenStudentText.trim());
+              const spokenText = spokenStudentText.trim();
+              appendChatHistory(activeDeviceId, 'user', spokenText);
+
+              // Allow an explicit spoken language-change command, then persist the
+              // choice exactly like the language selector does.
+              const languageChoices: Array<{ name: string; aliases: string[] }> = [
+                { name: 'Hinglish', aliases: ['hinglish'] },
+                { name: 'Hindi', aliases: ['hindi'] },
+                { name: 'English', aliases: ['english', 'अंग्रेजी', 'अंग्रेज़ी'] },
+                { name: 'Urdu', aliases: ['urdu', 'उर्दू'] },
+                { name: 'Bhojpuri', aliases: ['bhojpuri', 'भोजपुरी'] },
+                { name: 'Khortha', aliases: ['khortha', 'खोरठा'] },
+                { name: 'Bengali', aliases: ['bengali', 'bangla', 'বাংলা', 'बंगाली'] },
+                { name: 'Marathi', aliases: ['marathi', 'मराठी'] },
+                { name: 'Tamil', aliases: ['tamil', 'तमिल', 'தமிழ்'] },
+                { name: 'Telugu', aliases: ['telugu', 'तेलुगु', 'తెలుగు'] },
+                { name: 'Gujarati', aliases: ['gujarati', 'गुजराती', 'ગુજરાતી'] },
+                { name: 'Kannada', aliases: ['kannada', 'कन्नड़', 'ಕನ್ನಡ'] },
+                { name: 'Malayalam', aliases: ['malayalam', 'मलयालम', 'മലയാളം'] },
+                { name: 'Punjabi', aliases: ['punjabi', 'पंजाबी', 'ਪੰਜਾਬੀ'] },
+                { name: 'Odia', aliases: ['odia', 'oriya', 'ओड़िया', 'ଓଡ଼ିଆ'] },
+                { name: 'Assamese', aliases: ['assamese', 'असमिया', 'অসমীয়া'] },
+              ];
+              const normalizedSpeech = spokenText.toLocaleLowerCase();
+              const asksToChangeLanguage = /\b(change|switch|speak|talk|reply|answer)\b|बदल|बोलो|बात करो|में बात|भाषा|भासा|भाषा में|भाषा बदल|भाषा बदलो|अब .* में/i.test(normalizedSpeech);
+              if (asksToChangeLanguage) {
+                const requestedLanguage = languageChoices.find(choice =>
+                  choice.aliases.some(alias => normalizedSpeech.includes(alias.toLocaleLowerCase()))
+                );
+                const currentProfile = loadServerProfile(activeDeviceId);
+                if (requestedLanguage && requestedLanguage.name !== (currentProfile.preferredLanguage || 'Hinglish')) {
+                  currentProfile.preferredLanguage = requestedLanguage.name;
+                  currentProfile.updatedAt = new Date().toISOString();
+                  saveServerProfile(currentProfile, activeDeviceId);
+                  if (clientWs.readyState === WebSocket.OPEN) {
+                    clientWs.send(JSON.stringify({ type: 'profile_updated', profile: currentProfile }));
+                  }
+                  liveSession?.sendRealtimeInput({
+                    text: '[SYSTEM LANGUAGE CHANGE - EXPLICIT USER COMMAND]: The user explicitly requested that the conversation language be changed to "' + requestedLanguage.name + '". This request overrides the previous language lock. Confirm the change briefly in ' + requestedLanguage.name + '. From this moment, understand the user in any language, but speak and write ONLY in ' + requestedLanguage.name + '. Do not switch languages to match the language the user speaks. Keep this language until another explicit language-change command or selector choice.'
+                  });
+                  console.log('[Voice Language Updated] Device ' + activeDeviceId + ': ' + requestedLanguage.name);
+                }
+              }
             }
             const spokenTeacherText = message.serverContent?.outputTranscription?.text;
             if (spokenTeacherText && spokenTeacherText.trim() && textParts.length === 0) {
